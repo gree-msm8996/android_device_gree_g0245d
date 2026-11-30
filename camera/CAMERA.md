@@ -73,3 +73,124 @@ Per-board, installed from `vendor/gree/g0245d`:
 Shared by every msm8996 board, installed from `vendor/gree/msm8996-common`:
 the platform modules (`libmmcamera2_{mct,isp,iface,pproc,stats,sensor,imglib}_modules`,
 CPP/C2D/VPE, JPEG/QOMX, ...).
+
+## Autofocus: what is real and what is noise
+
+The daemon keeps logging `af_actuator_move_focus: move_lens not requested` and
+`actuator_sensitivity: 0.000000` on every frame.  Neither is a fault:
+
+* `move_lens not requested` is what the sensor module prints when CAF asks for a
+  zero-step move, i.e. the normal per-frame output of a CAF that sits in its
+  `monitor` state with the lens already at the focus peak.
+* `actuator_sensitivity` only feeds the lens-sag (gravity) compensation, and the
+  chromatix in use ships `Lens Sag Comp Enabled: 0`, so the coefficient is never
+  computed.
+
+Proof that the VCM and the AF statistics actually work - force a full sweep from
+the stats module, restart the camera session, and watch the lens travel:
+
+```
+setprop debug.camera.af_fullsweep 1     # read once, at session start
+am force-stop com.android.camera2 && am start -a android.media.action.STILL_IMAGE_CAMERA
+setprop debug.camera.af_fullsweep 0
+```
+
+Observed on this board: lens 239 -> 399 (far end) -> back to **239**, with
+`fv_norm` dropping 97800 -> 51969 at the far end, i.e. the coil moves, the
+image really defocuses and the scan returns to the contrast peak.  A static
+scene then keeps CAF in `monitor` at 239, which is correct behaviour.
+
+There are two debug props in `libmmcamera2_stats_modules.so` worth knowing:
+`debug.camera.af_fullsweep` (full sweep instead of CAF) and
+`debug.camera.mf` / `debug.camera.mf_pos` (manual lens position - ignored
+unless the client sets `CONTROL_AF_MODE_OFF`, which the AOSP Camera2 app never
+does).  Both are read once per session, so a restart is required.
+
+### Kernel `actuator_name[32]` is *not* needed
+
+`libmmcamera2_sensor_modules.so` does issue 236-byte
+`VIDIOC_MSM_ACTUATOR_CFG32` ioctls (`0xC0EC56C6`, six sites) while the stock
+kernel struct is 204 bytes (`0xC0CC56C6`), so those particular ioctls cannot
+match the driver.  The lens still moves, which means this generation of the
+daemon drives the VCM over the userspace CCI path rather than through the
+actuator subdev.  Do not add the old `actuator_name[32]` kernel patch on top of
+this baseline - it changes a path that is currently only exercised as a no-op,
+and nothing in the board bring-up depends on it.
+
+## Autofocus: how the trigger path is verified
+
+Earlier notes in this file claimed the HAL "dropped every trigger" because
+`translateToHalMetadata()` forwarded `CAM_INTF_META_AF_TRIGGER` only when the
+request carried **both** `ANDROID_CONTROL_AF_TRIGGER` and
+`ANDROID_CONTROL_AF_TRIGGER_ID`.  That diagnosis was wrong: the AOSP Camera2 app
+sends both keys.  What actually happened is that none of the HAL3 logging was
+visible, so the trigger looked absent (see the next section).  With logging on,
+a single tap produces, on this board:
+
+```
+QCamera: <HAL><DBG> translateToHalMetadata: 8782: set focus mode 1      # AUTO
+QCamera: <HAL><DBG> translateToHalMetadata: 8934: AfTrigger: 1 AfTriggerID: 1
+...
+mm-camera: <STATS_AF><HIGH> af_process_frame: af_mode=3, af_state=16, caf_state=2, status=0, trigger_caf=1
+mm-camera: <STATS_AF><HIGH> af_process_frame: af_mode=2, af_state=0,  caf_state=0, status=0, trigger_caf=0
+mm-camera: <STATS_AF><HIGH> af_process_frame: af_mode=2, af_state=1,  caf_state=0, status=0
+mm-camera: <STATS_AF><HIGH> af_process_frame: af_mode=2, af_state=17, caf_state=0, status=3
+... (AUTO scan) ...
+mm-camera: <STATS_AF><HIGH> af_process_frame: af_mode=3, af_state=1,  caf_state=1   # CAF re-scan
+mm-camera: <STATS_AF><HIGH> af_process_frame: af_mode=3, af_state=16, caf_state=2   # monitor/focused
+```
+
+i.e. `trigger_caf` flips to 1 for exactly one frame, the AF state machine walks
+AUTO -> scan -> done, and control then returns to CAF.  The lens really travels,
+sampled per frame while tapping two different distances:
+
+```
+tap at near field : 248 -> 175 -> 212 -> 248 -> 284 -> 320 -> 356 -> 320 -> 248 -> 237
+tap at far  field : 248 -> 150 -> 188 -> 225 -> 261 -> 297 -> 333 -> 272 -> 248 -> 257
+```
+
+Both taps end on a *different* peak, so this is a real focus search on the
+tapped ROI and not a fixed full sweep.  A snapshot right after works and lands
+at 2880x3840.
+
+Note the app's two different touch paths: on `onCreate`/shutter it sends
+`CONTROL_AF_MODE=AUTO` plus `AF_TRIGGER=START`; on a preview tap it sends
+`CONTROL_AF_MODE=CONTINUOUS_PICTURE` (7) plus `AF_REGIONS` and lets CAF re-scan.
+Both are handled - the tap path is why `caf_state` moves 2 -> 0 -> 1 -> 2 instead
+of showing `trigger_caf=1`.
+
+The code change that survived is only a compatibility widening: both the AF and
+AE precapture sites used to require the `*_ID` key alongside the trigger, which
+drops the trigger for clients that set `CONTROL_AF_TRIGGER` alone (third-party
+camera apps, camera1->camera2 shims).  They now accept the trigger on its own
+and fall back to id 0.
+
+## HAL3 logging is off by default - turn it on before believing a log
+
+`QCamera2/util/QCameraTrace.h` does `#define CAM_MODULE CAM_HAL_MODULE`, and
+`QCamera3HWI.cpp` includes it before `mm_camera_dbg.h`, so every `LOGD()` in the
+HAL is routed to `cam_loginfo[CAM_HAL_MODULE]` and gated by
+`persist.camera.hal.debug`.  This board ships that property as **0**, which turns
+the whole module off (`cam_loginfo[i].level == CAM_GLBL_DBG_NONE` gates
+everything, including `persist.camera.global.debug`).  `LOGD` here is the gated
+macro and not `ALOGV`, so the format strings are visible in
+`strings camera.msm8996.so` while nothing is ever printed - a very convincing
+illusion that the code path is not reached.
+
+Working combination for autofocus debugging:
+
+```
+setprop persist.camera.hal.debug 5       # translateToHalMetadata / trigger
+setprop persist.camera.global.debug 5    # daemon LOW: lens_pos, caf_state
+```
+
+`mm_camera_set_dbg_log_properties()` is re-run on every `camera_open`, so
+`am force-stop com.android.camera2` + relaunch is enough; no reboot needed.
+Stream the log to the host (`adb logcat | grep ...`) instead of `logcat -d`
+after the fact - at debug level 5 the ring buffer rotates in a few seconds and
+`chatty` expires repeated lines.
+
+For the record, the daemon-side enum seen in `af_process_frame` is not the
+Android one: there `af_mode=2` means AUTO and `af_mode=3` means CAF, `af_state=16`
+is CAF monitor and `17` is a single-shot scan.
+
