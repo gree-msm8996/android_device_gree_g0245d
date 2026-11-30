@@ -34,20 +34,17 @@ PRODUCT_COPY_FILES += \
 # and all other device-specific blobs are declared in
 # vendor/gree/g0245d (see extract-files.sh + proprietary-files.txt).
 
-# Camera: mm-qcamera-daemon is an Android-6 (32-bit) blob that double-destroys
-# a pthread mutex on the CAM_stopisp thread.  Upstream used the LD_PRELOAD shim
-# libshim_mutex.so (rc: mm-qcamera-daemon) to intercept pthread_mutex_destroy.
-# Under SELinux enforcing, init does a domain transition when starting the
-# daemon, which sets AT_SECURE=1; bionic then *ignores* LD_PRELOAD entirely, so
-# the shim is never loaded and the daemon aborts with FORTIFY / SIGABRT on a
-# cold camera open.  (In permissive AT_SECURE stays 0, hiding the bug.)
-# Fix: this copy of the daemon has libshim_mutex.so added as a DT_NEEDED entry.
-# DT_NEEDED is honoured even with AT_SECURE=1, so the shim is always loaded and
-# the mutex interposition works in enforcing.  The stock declaration in
-# vendor/gree/msm8996-common/msm8996-common-vendor.mk is removed so this patched
-# copy is the sole source for /vendor/bin/mm-qcamera-daemon.
+# Camera: the patched mm-qcamera-daemon and the whole mm-camera platform stack
+# are not machine-specific, so they are installed from device/gree/msm8996-common
+# (msm8996.mk + camera_blobs/BLOBS.md). Only the imx258 sensor side, which is
+# CMOS-specific, is declared by this device.
+#
+# The two camera XMLs are board description, not blobs, so they live here rather
+# than in the vendor tree. /vendor/etc/camera is the only path the LeEco sensor
+# module probes.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/camera/mm-qcamera-daemon:$(TARGET_COPY_OUT_VENDOR)/bin/mm-qcamera-daemon
+    $(LOCAL_PATH)/camera/msm8996_camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/msm8996_camera.xml \
+    $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml
 
 # Input
 PRODUCT_COPY_FILES += \
