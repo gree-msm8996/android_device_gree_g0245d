@@ -52,7 +52,20 @@ PRODUCT_COPY_FILES += \
 # proprietary-files.txt and g0245d-vendor.mk.
 #   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
 #   converter: work/front-cam-ov8856/convert_cmb199_211.py
-#   result:    sha1 98e27440e021711058005db133f226aa96a046ea
+#   result:    sha1 68a501905c9aa9e292e0aba9f296884be3a0a77d
+#
+# The conversion also has to hand the 2.11 daemon a gain-calculating function:
+# libmmcamera2_sensor_modules.so only keeps a usable exposure pipeline when
+# sensor_lib_t+0x383c8 is non-NULL (it blx's it with (gain, line_count, out,
+# unused)); otherwise it falls back to sensor_cmn_calc_exposure, which reads the
+# +0x383c4 selector and returns -1 unless that is 1 or 2.  The stock 2.2.0
+# library already contains exactly the right routine at 0x6f0 and its argument
+# convention matches, so the converter points +0x383c8 at it.  That slot lives in
+# .data and therefore has to be run-time relocated: the ELF has no
+# R_ARM_RELATIVE for it and .rel.dyn is immediately followed by .rel.plt, so the
+# converter retargets the __dso_handle entry (r_offset 0x4000) to 0x3c3d0.
+# __dso_handle only ever gets compared for equality by __cxa_atexit/finalize, so
+# leaving it unrelocated at its literal 0x4000 is harmless.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/camera/msm8996_camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/msm8996_camera.xml \
     $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml \
