@@ -52,7 +52,16 @@ PRODUCT_COPY_FILES += \
 # proprietary-files.txt and g0245d-vendor.mk.
 #   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
 #   converter: work/front-cam-ov8856/convert_cmb199_211.py
-#   result:    sha1 dde98491d502a22b05fd214dc264633c35fc1526
+#   result:    sha1 5fff38ee561f7bcaae2c382ba8790f5345bb69c0
+#
+# 2026-12-02 (session 48): sensor_lib_t+0x208 (frame_length_lines, file offset
+# 0x3210) is 2490 again instead of 7470.  7470 gives the AEC the exposure it asks
+# for but pins the front sensor at ~1.4 fps (2.5 fps in video mode); starting a
+# recording then makes Camera3Device::waitUntilDrainedLocked time out after 5s
+# (-110), createStream fails with "Device has encountered a serious error", and
+# MediaRecorder.start() throws IllegalStateException.  With 2490 the front
+# preview runs at 30 fps and recording works (28.29s avc1+mp4a output verified).
+# The trade-off is a darker low-light image; dynamic VTS would need daemon work.
 #
 # The conversion also has to hand the 2.11 daemon a gain-calculating function:
 # libmmcamera2_sensor_modules.so only keeps a usable exposure pipeline when
