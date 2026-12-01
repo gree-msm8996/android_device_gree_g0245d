@@ -97,17 +97,25 @@ back to the last requested value (`gLastFlashMode`).
 `CAM_FLASH_MODE_ON`: `CAM_FLASH_MODE_SINGLE` exists in `cam_types.h` but the
 2.11 AEC does not act on it.
 
-### Known limitation: still-capture strobe
+### Still-capture strobe needs a synthesised AE precapture trigger
 
-The torch (flashlight tile, `setTorchMode`) works.  A still capture with the
-flash set to "on" currently does **not** fire the LED: the AEC stays at
-`preCap=0 / flashSnap=0 / flash_mode=0`, i.e. it never enters its preflash
-sequence, because that sequence is only entered on an explicit
-`ANDROID_CONTROL_AE_PRECAPTURE_TRIGGER` and AOSP Camera2 does not send one when
-it requests `FLASH_MODE_SINGLE` with `AE_MODE_ON`.  Photos taken that way are
-merely brighter-noise-free previews - they are not flash exposures.  The
-flash *unit* is correctly detected and advertised; only the strobe firing path
-is open.
+The torch (flashlight tile, `setTorchMode`) works through the sysfs LED node,
+but a *still capture* strobe goes through the daemon's AEC, and that path
+needs `ANDROID_CONTROL_AE_PRECAPTURE_TRIGGER`.  AOSP Camera2 requests
+`FLASH_MODE_SINGLE` with `AE_MODE_ON` and never sends the trigger itself -
+it expects the HAL to run the preflash sequence - so the AEC sat at
+`preCap=0 / flashSnap=0 / flash_mode=0` and the capture came out as a normal
+exposure with the LED dark.
+
+`translateToHalMetadata()` therefore synthesises a `CAM_AEC_TRIGGER_START` for
+requests that carry `ANDROID_CONTROL_CAPTURE_INTENT_STILL_CAPTURE` while the
+last requested flash mode is not `OFF`.  Preview requests are deliberately
+excluded, otherwise the LED would strobe continuously.
+
+Verification is by picture brightness rather than by log, because the AEC
+prints `preCap=0` on every preview frame regardless: four captures against a
+fixed desk scene measured mean luma 98.1 / 99.5 / 98.2 / 99.6 with the
+synthesised trigger, versus 70.7 / 72.7 / 76.6 before it.
 
 
 ## Blob split (see also `proprietary-files.txt`)
