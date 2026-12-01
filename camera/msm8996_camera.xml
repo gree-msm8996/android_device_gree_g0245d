@@ -98,20 +98,20 @@ LensInfo : Information of the lens present in the module.
   Everything below describes the physical board: imx258, dw9800w focus driver,
   cmb200 eeprom, PMIC flash, CSID core 0 with 4 lanes on 0x4320.
 
-  <FlashName>pmic</FlashName> is intentionally absent.  With it present the
-  LeEco mm-camera 2.11 sensor module loads the stock Gree libflash_pmic.so and
-  then aborts the whole sensor init:
+  <FlashName>pmic</FlashName> selects libflash_pmic.so, which the mm-camera
+  2.11 sensor module loads with dlopen() during flash_init().  The library that
+  ships with the Gree stock blob is too new: its exported driver type is 3,
+  which this generation only accepts as
 
       flash_load_lib: Loading library libflash_pmic.so
       flash_init: invalid flash driver type = 3
       module_sensor_flash_init: sensor_failure : LED_FLASH_INIT failed
-      module_sensor_offload_init_config: failed
-      module_sensor_query_mod: fatal: init_config event completion failed -1
 
-  module_sensor_query_mod is what fills cam_capability_t, so the failure leaves
-  picture_sizes_tbl_cnt == 0 and no camera app can open the device.  Dropping
-  the node makes the daemon skip flash init entirely; the torch/flash LED is
-  lost until a flash library of the matching mm-camera generation is found.
+  and a failed flash init aborts module_sensor_offload_init_config, which
+  leaves flash_available == 0 and costs the torch.  The libflash_pmic.so in the
+  vendor tree is therefore taken from the LeEco mm-camera 2.11 blob set (see
+  CAMERA.md); it reports a driver type of 1 and drives the same
+  /dev/v4l-subdev12 msm_camera_flash node that the PMIC LED driver registers.
 -->
 <CameraConfigurationRoot>
   <CameraModuleConfig>
@@ -122,7 +122,8 @@ LensInfo : Information of the lens present in the module.
     <ChromatixName>imx258_chromatix</ChromatixName>
     <ModesSupported>1</ModesSupported>
     <Position>BACK</Position>
-    <MountAngle>90</MountAngle>
+    <FlashName>pmic</FlashName>
+    <MountAngle>270</MountAngle>
     <CSIInfo>
       <CSIDCore>0</CSIDCore>
       <LaneMask>0x1F</LaneMask>

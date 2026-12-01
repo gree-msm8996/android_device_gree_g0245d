@@ -147,7 +147,11 @@ vendor/lib/libchromatix_imx258_snapshot.so|2c78c56d6af497d732c240eef47f9acf3cbdf
 vendor/lib/libchromatix_imx258_zsl_preview_bu64244gwz.so|caebf3bfa158b79314e4d65f0574dc3c344bb1b7
 vendor/lib/libchromatix_imx258_zsl_video_bu64244gwz.so|af89919449eff446d40793b9ee3c49c61db38f74
 
-# IMX258 focus driver, EEPROM reader, PMIC flash [stock-6.0.1]
+# IMX258 focus driver, EEPROM reader [stock-6.0.1]
 vendor/lib/libactuator_dw9800w_imx258.so|225f4d2592b5866ce1dceb9fe8aa5363aa655b2d
 vendor/lib/libmmcamera_imx258_cmb200_eeprom.so|6d5bb687d4f8772f354643f432f0a2d0e55df60f
-vendor/lib/libflash_pmic.so|f1dd4561ab1b402d3c1a80a472d84bc4d8d3794c
+# PMIC flash driver, LeEco mm-camera 2.11 blob set (not stock Gree: see CAMERA.md).
+# The stock Gree build of this library exports flash driver type 3, which the
+# 2.11 sensor module rejects with "invalid flash driver type = 3"; that abort
+# leaves flash_available == 0 and the torch never appears in the capabilities.
+vendor/lib/libflash_pmic.so|92b66178ca3232e339f3cf1869cdccd9d4a6f86e

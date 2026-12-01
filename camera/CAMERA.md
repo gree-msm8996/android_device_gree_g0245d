@@ -28,12 +28,12 @@ sensor-module init aborts - which kills the rear camera as well.  A front
 2.11 generation exists.  This is why the XML carries a single entry even though
 the board has two camera modules.
 
-## Why `<FlashName>` is absent
+## Flash: `<FlashName>pmic</FlashName>` and the 2.11 `libflash_pmic.so`
 
-The board does have a PMIC flash (PMI8996 `pmi8994_flash0/1`, node
+The board has a PMIC flash (PMI8996 `pmi8994_flash0/1`, node
 `led_flash0: qcom,camera-flash` inherited from
-`msm8996-camera-sensor-mtp.dtsi`).  Keeping `<FlashName>pmic</FlashName>`
-breaks the whole camera however:
+`msm8996-camera-sensor-mtp.dtsi`).  Keeping the *stock Gree* `libflash_pmic.so`
+with `<FlashName>pmic</FlashName>` breaks the whole camera:
 
 ```
 <SENSOR> flash_load_lib: Loading library libflash_pmic.so
@@ -51,11 +51,64 @@ every camera app dies on open with
 `java.lang.AssertionError: At least one stream configuration for
 IMPLEMENTATION_DEFINED must exist`.
 
-Without the node the daemon skips flash init entirely and the camera works.
-The trade-off is that torch / flash-LED is unavailable.  To bring it back a
-`libflash_pmic.so` built for the same mm-camera generation as
-`vendor/lib/libmmcamera2_sensor_modules.so` is needed (the stock Gree one
-reports driver type 3 to the 2.11 flash module).
+The reason is the driver type the library exports: the Gree build reports type
+3 (`FLASH_DRIVER_DEFAULT`), which the 2.11 flash module rejects.  The library in
+the vendor tree is therefore taken from the **LeEco** mm-camera 2.11 blob set
+(`s2`/`zl1` builds, sha1 in `proprietary-files.txt`); those report a type the
+2.11 module accepts *and* that matches the `FLASH_DRIVER_PMIC` that
+`msm_flash_init()` derives from this board's device tree (no `qcom,cci-master`
+on the flash node, `qcom,flash-source` present).  A mismatch there is visible
+only in the kernel log:
+
+```
+msm_flash_init:479 msm_flash_init:479 invalid flash_driver_type
+```
+
+With a matching library the daemon logs `flash_init: Enter` /
+`flash_load_lib: Loading library libflash_pmic.so` and no error, and
+`dumpsys media.camera` reports `Has a flash unit: true`.
+
+### Two more things the torch needs
+
+1. **LED classdev permissions.** `QCameraFlash::initFlash()` used to open
+   `/sys/class/leds/torch-lightN/brightness` unconditionally.  On this kernel
+   that node is `0644 root:root`, so a HAL running as `cameraserver` cannot
+   open it for writing, and `setTorchMode()` failed with `-EBUSY`.  The board's
+   qpnp-flash driver also registers `led:torch_N` (mode `0666`), which is the
+   node the LED actually listens on, so `openFlashNode()` now probes both and
+   keeps the first writable one.
+2. **SELinux.** Those nodes were falling into the catch-all `sysfs` type, so
+   `hal_camera_default` had no write permission.  `file_contexts` now labels
+   `/sys/devices/soc/*.qcom,spmi/.../leds` as `sysfs_leds` and
+   `hal_camera_default.te` grants `rw_file_perms` on it.  Symptom without this:
+   `openFlashNode: No writable flash node found for led 0`.
+
+### `ANDROID_FLASH_MODE` must be echoed in the result metadata
+
+AOSP Camera2 reads `CaptureResult.FLASH_MODE` unconditionally while building the
+EXIF block (`ExifUtil.java:166`, `result.get(CaptureResult.FLASH_MODE)`), and
+throws `NullPointerException` on the unboxing when the key is absent - the
+camera app crashes right after every capture with the photo never written.  The
+daemon does not reliably return `CAM_INTF_META_FLASH_MODE`, so the HAL now
+always publishes both `ANDROID_FLASH_STATE` and `ANDROID_FLASH_MODE`, falling
+back to the last requested value (`gLastFlashMode`).
+
+`FLASH_MODES_MAP` additionally maps `ANDROID_FLASH_MODE_SINGLE` to
+`CAM_FLASH_MODE_ON`: `CAM_FLASH_MODE_SINGLE` exists in `cam_types.h` but the
+2.11 AEC does not act on it.
+
+### Known limitation: still-capture strobe
+
+The torch (flashlight tile, `setTorchMode`) works.  A still capture with the
+flash set to "on" currently does **not** fire the LED: the AEC stays at
+`preCap=0 / flashSnap=0 / flash_mode=0`, i.e. it never enters its preflash
+sequence, because that sequence is only entered on an explicit
+`ANDROID_CONTROL_AE_PRECAPTURE_TRIGGER` and AOSP Camera2 does not send one when
+it requests `FLASH_MODE_SINGLE` with `AE_MODE_ON`.  Photos taken that way are
+merely brighter-noise-free previews - they are not flash exposures.  The
+flash *unit* is correctly detected and advertised; only the strobe firing path
+is open.
+
 
 ## Blob split (see also `proprietary-files.txt`)
 
