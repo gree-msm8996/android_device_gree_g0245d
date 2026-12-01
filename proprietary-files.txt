@@ -155,3 +155,41 @@ vendor/lib/libmmcamera_imx258_cmb200_eeprom.so|6d5bb687d4f8772f354643f432f0a2d0e
 # 2.11 sensor module rejects with "invalid flash driver type = 3"; that abort
 # leaves flash_available == 0 and the torch never appears in the capabilities.
 vendor/lib/libflash_pmic.so|92b66178ca3232e339f3cf1869cdccd9d4a6f86e
+
+# OV8856 front sensor chromatix set (front module on CCI master 1) [coolpad-c106]
+#
+# Only the tuning blocks are extracted: their library names are what
+# camera/ov8856_cmb199_chromatix.xml asks for (ov8856_preview, ov8856_common, ...),
+# so the original coolpad file names must be kept verbatim.
+#
+# The sensor library itself is NOT here.  libmmcamera_ov8856.so from the same
+# coolpad dump is a 3.x-generation build (plain "ov8856" sensor name, I2C address
+# 0x6c, one extra word in sensor_lib_t) and the stock Gree
+# libmmcamera_ov8856_cmb199.so is a 2.2.0 build; neither works with the 2.11
+# daemon.  The installed library is the patched 2.11 conversion kept in the device
+# tree at camera/libmmcamera_ov8856_cmb199.so and installed by device.mk.
+vendor/lib/libchromatix_ov8856_a3_default_preview.so|7094dc66722d051682784da1e754c1ae38469e44
+vendor/lib/libchromatix_ov8856_a3_default_video.so|f1d6b9c57f77bf6e446bea76c132f91643dc1fef
+vendor/lib/libchromatix_ov8856_a3_hfr_120.so|849707749e4a75dcf6bfa0ef1d63ec0c7067e1aa
+vendor/lib/libchromatix_ov8856_a3_hfr_60.so|3a9c9230e2203f4c98c4a215c29fca0de629d98c
+vendor/lib/libchromatix_ov8856_a3_hfr_90.so|547ead2bff1fa42a04dc4cf1491734b17a7239a9
+vendor/lib/libchromatix_ov8856_common.so|f11a472c89586b659fcf66765c8e18ac2573f585
+vendor/lib/libchromatix_ov8856_cpp_ds_chromatix.so|112df833ffb0efb3456e7ab251ea8b4313ff9abe
+vendor/lib/libchromatix_ov8856_cpp_hfr_120.so|0c3282973828863bbe7ca7c1661b3ee4d804583a
+vendor/lib/libchromatix_ov8856_cpp_hfr_60.so|d478ee3d76d11dc7d5c48ea226ec1df0d9eb2fee
+vendor/lib/libchromatix_ov8856_cpp_hfr_90.so|7ddcbed2fbe264b312f7097dfae975918fbaa32e
+vendor/lib/libchromatix_ov8856_cpp_liveshot.so|1c9c26dd5e3ddf62fe763b818937a7f81c7185d6
+vendor/lib/libchromatix_ov8856_cpp_preview.so|56dc488dc6cf40b04fb79c29d8f83a14412d56a1
+vendor/lib/libchromatix_ov8856_cpp_snapshot.so|4d46ad247a8698c4967c3a19366aab1ab0d0a20c
+vendor/lib/libchromatix_ov8856_cpp_us_chromatix.so|2edb288aa49f6fbb3e8c2ce829d06297de45f56d
+vendor/lib/libchromatix_ov8856_cpp_video.so|17676d6e361830e39b1942bc43cfd49946ff629d
+vendor/lib/libchromatix_ov8856_default_video.so|1f329883193ff57a8650b215c182b631cd26f526
+vendor/lib/libchromatix_ov8856_hfr_120.so|da4920ae086f3016ff492a1dae07218f63671d3f
+vendor/lib/libchromatix_ov8856_hfr_60.so|d2bbb9b111d495702f1461e203d0f82583905a7c
+vendor/lib/libchromatix_ov8856_hfr_90.so|fd0b9cfea8d41629e2df1a40bf99f8f62c294bba
+vendor/lib/libchromatix_ov8856_liveshot.so|8deda9504b8dd2ae76008dc34997faef6ce60162
+vendor/lib/libchromatix_ov8856_postproc.so|fe54fc446c18ca540ae844ef0d63d6e785edc441
+vendor/lib/libchromatix_ov8856_preview.so|758622f078ac7db1c92e7b6c2da50be1c23c6f62
+vendor/lib/libchromatix_ov8856_snapshot.so|5c297eeef40628b612ebed3a0367ec0e7e26a3fe
+vendor/lib/libchromatix_ov8856_zsl_preview.so|e4d4c61b12aa91ee04f77853be320f18e98036f0
+vendor/lib/libchromatix_ov8856_zsl_video.so|453fd5612a4d7821de1b1ea5579be2b0f98222be

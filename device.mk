@@ -42,9 +42,22 @@ PRODUCT_COPY_FILES += \
 # The two camera XMLs are board description, not blobs, so they live here rather
 # than in the vendor tree. /vendor/etc/camera is the only path the LeEco sensor
 # module probes.
+#
+# The front sensor library is a *patched* blob, not an extracted one: the stock
+# Gree libmmcamera_ov8856_cmb199.so is an mm-camera 2.2.0 build whose sensor_lib_t
+# layout the 2.11 daemon cannot parse, so work/front-cam-ov8856/convert_cmb199_211.py
+# rewrites it into the 2.11 layout.  Patched blobs live in the device tree and are
+# installed from here (same rule as the fingerprint blobs below); the vendor tree
+# keeps only extracted files, so this library is deliberately absent from both
+# proprietary-files.txt and g0245d-vendor.mk.
+#   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
+#   converter: work/front-cam-ov8856/convert_cmb199_211.py
+#   result:    sha1 d6b6e98d86a547fcab3bf8fc9c945b31f9af2292
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/camera/msm8996_camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/msm8996_camera.xml \
-    $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml
+    $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml \
+    $(LOCAL_PATH)/camera/ov8856_cmb199_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/ov8856_cmb199_chromatix.xml \
+    $(LOCAL_PATH)/camera/libmmcamera_ov8856_cmb199.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera_ov8856_cmb199.so
 
 # Input
 PRODUCT_COPY_FILES += \
