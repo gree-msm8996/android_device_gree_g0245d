@@ -52,7 +52,7 @@ PRODUCT_COPY_FILES += \
 # proprietary-files.txt and g0245d-vendor.mk.
 #   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
 #   converter: work/front-cam-ov8856/convert_cmb199_211.py
-#   result:    sha1 8d37548155297fa0f9c52cada8e22f5e8ee45e90
+#   result:    sha1 98e27440e021711058005db133f226aa96a046ea
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/camera/msm8996_camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/msm8996_camera.xml \
     $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml \
