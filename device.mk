@@ -52,7 +52,7 @@ PRODUCT_COPY_FILES += \
 # proprietary-files.txt and g0245d-vendor.mk.
 #   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
 #   converter: work/front-cam-ov8856/convert_cmb199_211.py
-#   result:    sha1 68a501905c9aa9e292e0aba9f296884be3a0a77d
+#   result:    sha1 dde98491d502a22b05fd214dc264633c35fc1526
 #
 # The conversion also has to hand the 2.11 daemon a gain-calculating function:
 # libmmcamera2_sensor_modules.so only keeps a usable exposure pipeline when
@@ -66,10 +66,29 @@ PRODUCT_COPY_FILES += \
 # converter retargets the __dso_handle entry (r_offset 0x4000) to 0x3c3d0.
 # __dso_handle only ever gets compared for equality by __cxa_atexit/finalize, so
 # leaving it unrelocated at its literal 0x4000 is harmless.
+#
+# The rear imx258 library is patched too, for a different reason: stopping a
+# recording makes the daemon die with SIGFPE and throw the video away.
+# libmmcamera2_sensor_modules.so's cmd 0x12 handler (calculate_exposure_start_
+# timestamp, 0x28298) computes  lines*1e9 / pclk  where pclk is read from the
+# per-resolution table entry selected by sensor_lib_params+0x66.  On stop that
+# field is reset to -1 ("not selected", 0x23796 movw r0,#0xffff) while
+# sensor_fc_process still runs one more time off the SOF, so the lookup lands
+# 48 bytes before the table - in zero padding - and pclk reads 0, which raises
+# SIGFPE.  work/front-cam-ov8856/patch_pclk.py seeds that single 4-byte slot
+# with entry 0's pixel clock; nothing else changes, and -1 keeps its meaning.
+#   source:    vendor/gree/g0245d/proprietary/vendor/lib/libmmcamera_imx258.so
+#              (sha1 e8e554e2f066a6ce95585af7df34ab85b4ec7493)
+#   patcher:   work/front-cam-ov8856/patch_pclk.py
+#   result:    sha1 82e22fb401e7d99f4814f224fc2d7128c9f3557e
+# Because it replaces a stock blob under the same destination, the stock entry
+# is removed from proprietary-files.txt (124) and g0245d-vendor.mk (58);
+# otherwise the two copies race and the extracted one may win.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/camera/msm8996_camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/msm8996_camera.xml \
     $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml \
     $(LOCAL_PATH)/camera/ov8856_cmb199_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/ov8856_cmb199_chromatix.xml \
+    $(LOCAL_PATH)/camera/libmmcamera_imx258.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera_imx258.so \
     $(LOCAL_PATH)/camera/libmmcamera_ov8856_cmb199.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera_ov8856_cmb199.so
 
 # Input

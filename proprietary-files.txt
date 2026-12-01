@@ -121,7 +121,10 @@ system/etc/firmware/Gree2_4005_V2.06_20170223.raw|f02c9be83bd5397b48266e0a045997
 # ======================================================================
 
 # IMX258 sensor library + chromatix set [natrium]
-vendor/lib/libmmcamera_imx258.so|e8e554e2f066a6ce95585af7df34ab85b4ec7493
+# libmmcamera_imx258.so is NOT extracted: it is replaced by the pclk-seeded copy
+# in device/gree/g0245d/camera/ (installed from device.mk), because the stock one
+# makes the daemon SIGFPE whenever a recording is stopped.  Source blob sha1 was
+# e8e554e2f066a6ce95585af7df34ab85b4ec7493.
 vendor/lib/libchromatix_imx258_4k_preview_bu64244gwz.so|7db6e26c4a65587b7759d89d8500832ee4c4dca1
 vendor/lib/libchromatix_imx258_4k_video_bu64244gwz.so|4d84a338d5d6c221ea00dc67c017d22b1b17c0f6
 vendor/lib/libchromatix_imx258_common.so|d50d7e9bd513d4cd0e31d6b632deb746a4981858
