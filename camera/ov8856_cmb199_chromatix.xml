@@ -98,8 +98,8 @@ special_mode_mask values:
       <ISPSnapshot>ov8856_snapshot</ISPSnapshot>
       <ISPVideo>ov8856_default_video</ISPVideo>
       <CPPVideo>ov8856_cpp_video</CPPVideo>
-      <A3Preview>ov8856_zsl_preview</A3Preview>
-      <A3Video>ov8856_zsl_video</A3Video>
+      <A3Preview>ov8856_a3_default_preview</A3Preview>
+      <A3Video>ov8856_a3_default_video</A3Video>
     </ChromatixName>
     <ChromatixName sensor_resolution_index="1">
       <ISPPreview>ov8856_preview</ISPPreview>
