@@ -101,98 +101,149 @@ system/etc/firmware/Gree2_4005_V2.06_20170223.raw|f02c9be83bd5397b48266e0a045997
 # sensor modules, jpeg/qomx) is common and comes from vendor/gree/msm8996-common.
 # Everything listed below is CMOS- or board-specific, so it is machine-local.
 #
-# Sources:
-#   [natrium]     = work/proprietary_vendor_xiaomi_natrium (Xiaomi MI 5s Plus).
-#                   Same IMX258/OFILM module family - both devices' chromatix
-#                   XML select exactly the same library names - but a newer
-#                   build generation. The stock Gree IMX258 sensor lib and
-#                   chromatix are 2.2.0-generation builds whose embedded
-#                   sensor_lib_t / chromatix layout the LeEco 2.11 sensor and
-#                   ISP modules cannot parse.
-#   [stock-6.0.1] = Stock/G0245D_HALO_1.2.4_K2_Stable.zip. Used only for the
-#                   focus driver, the EEPROM reader and the PMIC flash driver:
-#                   they describe this board's peripherals and have no natrium
-#                   counterpart.
+# 2026-12-04 起，所有相机 blob 只有一个来源：
+#   [stock] = Stock/G0245D_HALO_1.2.4_K2_Stable.zip -> system.img
+# 这一代是 mm-camera 2.2.0，配源码编译的 CAF LA.HB HAL
+# （device/gree/msm8996-common/camera/，MAX_ZOOMS_CNT=61）。
+# 早前从 natrium（小米 5s Plus）和 coolpad c106 移植的库已全部清除：
+# 别的机型 / 别的代际，和 2.2.0 的 sensor_lib_t / chromatix / flash 驱动
+# 都不兼容，混装必崩。
 #
-# The camera enumeration XML and the chromatix XML are not blobs - they live in
-# device/gree/g0245d/camera/ and device.mk installs them into /vendor/etc/camera/.
-# That is the only path the LeEco sensor module probes (strings in
-# libmmcamera2_sensor_modules.so: "/vendor/etc/camera/" + "msm8996_camera.xml").
+# 枚举 XML 与 chromatix XML 不是 blob：源码在 device/gree/g0245d/camera/，
+# device.mk 只装到 /vendor/etc/camera/。stock sensor_modules 的两段式查找里
+# 第二段已被等长改写成 /vendor/etc/camera/，所以 /system/etc/camera 不需要
+# 存在（Treble 要求 vendor 配置不落在 system 分区）。
 # ======================================================================
 
-# IMX258 sensor library + chromatix set [natrium]
-# libmmcamera_imx258.so is NOT extracted: it is replaced by the pclk-seeded copy
-# in device/gree/g0245d/camera/ (installed from device.mk), because the stock one
-# makes the daemon SIGFPE whenever a recording is stopped.  Source blob sha1 was
-# e8e554e2f066a6ce95585af7df34ab85b4ec7493.
-vendor/lib/libchromatix_imx258_4k_preview_bu64244gwz.so|7db6e26c4a65587b7759d89d8500832ee4c4dca1
-vendor/lib/libchromatix_imx258_4k_video_bu64244gwz.so|4d84a338d5d6c221ea00dc67c017d22b1b17c0f6
-vendor/lib/libchromatix_imx258_common.so|d50d7e9bd513d4cd0e31d6b632deb746a4981858
-vendor/lib/libchromatix_imx258_cpp_hfr_120.so|83754ce8ccee0b0aace0437346f19c44e8357dbd
-vendor/lib/libchromatix_imx258_cpp_hfr_60.so|9168b2b38a1f3fefa8d5f499ace9ea67d0c39d00
-vendor/lib/libchromatix_imx258_cpp_hfr_90.so|329d428e324845047341c9a4660b63b391777527
-vendor/lib/libchromatix_imx258_cpp_liveshot.so|6b538a5de2ed8c7b30f9ed9d65d98348536d16f9
-vendor/lib/libchromatix_imx258_cpp_preview.so|0dedce936bb195ac29c36964b9e838b704d9fde5
-vendor/lib/libchromatix_imx258_cpp_snapshot.so|73edec2e6f494be804745717c1bb8d62eb077e79
-vendor/lib/libchromatix_imx258_cpp_video.so|61ba74de1acb3febb6c564b9b02664806cc9ddea
-vendor/lib/libchromatix_imx258_default_preview_bu64244gwz.so|21c06436aba9756d2cd8b39fcd5820f3e90cd10e
-vendor/lib/libchromatix_imx258_default_video.so|3c8501ecfeec1bb744be2a17fdebda3c6d9deb40
-vendor/lib/libchromatix_imx258_default_video_bu64244gwz.so|0c91a8521dea34d0d08121a39f6bcae9b30461a3
-vendor/lib/libchromatix_imx258_hfr_120.so|b567f0fdd0a4c46f3884c6d7e2f3bd03db5ea182
-vendor/lib/libchromatix_imx258_hfr_120_bu64244gwz.so|14665c34ef521fcb19ca381182d1ced638ae588c
-vendor/lib/libchromatix_imx258_hfr_60.so|cb57044e082b6e6839cd01de33493134d3033efc
-vendor/lib/libchromatix_imx258_hfr_60_bu64244gwz.so|42292a2987f814caf99bc9d6af341b85cb3a90e2
-vendor/lib/libchromatix_imx258_hfr_90.so|d23f9b493d01a4d2e4a103c2dbed49c9e700f541
-vendor/lib/libchromatix_imx258_hfr_90_bu64244gwz.so|3b8976d5fac043d8ba491457064f87debafe1830
-vendor/lib/libchromatix_imx258_postproc.so|27f4ddb5b418f8a90290dc4ebe5f375d2b5f7be4
-vendor/lib/libchromatix_imx258_preview.so|7cbbd500cc71841037469ff0e13d2d0e63a51082
-vendor/lib/libchromatix_imx258_snapshot.so|2c78c56d6af497d732c240eef47f9acf3cbdfefe
-vendor/lib/libchromatix_imx258_zsl_preview_bu64244gwz.so|caebf3bfa158b79314e4d65f0574dc3c344bb1b7
-vendor/lib/libchromatix_imx258_zsl_video_bu64244gwz.so|af89919449eff446d40793b9ee3c49c61db38f74
+# IMX258 sensor library + chromatix set [stock]
+# 全部 stock 原版，含 libmmcamera_imx258.so 本身（315544 B，sha1 36109e77），
+# 不再有 pclk 补丁副本 —— 2.2.0 的档位表本来就带非零像素时钟。
+vendor/lib/libchromatix_imx258_4k_preview_bu64244gwz.so|631f0ef3831a21d2858ddadc288a77add953fbbd
+vendor/lib/libchromatix_imx258_4k_video_bu64244gwz.so|a066538e84744d3b6c13e0ab5a13a2356e2ca412
+vendor/lib/libchromatix_imx258_common.so|f3bdb04e8fa037a22aa9a5efc6c780b3476d49e1
+vendor/lib/libchromatix_imx258_cpp_hfr_120.so|374986beef124cacda951c2af2d53628beb97d2b
+vendor/lib/libchromatix_imx258_cpp_hfr_60.so|93fcc058ba67b5d53b3fbd9772fa152f165df2cd
+vendor/lib/libchromatix_imx258_cpp_hfr_90.so|0a4da8e45f3867f30fcf4c5d378dd96b2c35aaf7
+vendor/lib/libchromatix_imx258_cpp_liveshot.so|ecf8bc1b6202f196afb529619ed6c3eb91574bd5
+vendor/lib/libchromatix_imx258_cpp_preview.so|b9b6e0eac50f9db482e3e60b16827cbf762c9ce2
+vendor/lib/libchromatix_imx258_cpp_snapshot.so|11ab30baf355f5c35dd0e954be98523a44f0a579
+vendor/lib/libchromatix_imx258_cpp_video.so|e87a4032f0a69f277172754d2b37f77c25d25efd
+vendor/lib/libchromatix_imx258_default_preview_bu64244gwz.so|71d35bd28a6815815ed32b99f28c49bdf805ced7
+vendor/lib/libchromatix_imx258_default_video.so|dce3226dcd8c1e1e62ffc018efcea3bcfb1cbd5b
+vendor/lib/libchromatix_imx258_default_video_bu64244gwz.so|f6f27803313c23c0aa810864cba82d1c99ca8af0
+vendor/lib/libchromatix_imx258_hfr_120.so|ec4af65bd47562d83d28f6f9c4e1daf515e333f7
+vendor/lib/libchromatix_imx258_hfr_120_bu64244gwz.so|99f5f393bb39af79f592581af96e7e70c115a4cc
+vendor/lib/libchromatix_imx258_hfr_60.so|ffcb19de5f7a65065de5ee54f52883c19b3ba7b6
+vendor/lib/libchromatix_imx258_hfr_60_bu64244gwz.so|8350d0409e58db8d5abad73f134d8a0159246d63
+vendor/lib/libchromatix_imx258_hfr_90.so|a1f7d097410e560eef1723788cd192e2df89e979
+vendor/lib/libchromatix_imx258_hfr_90_bu64244gwz.so|c747a065bb57239aaca07d89239f48121002b274
+vendor/lib/libchromatix_imx258_postproc.so|ab70059b4a5d83d3e2472c282d9037a625ad0472
+vendor/lib/libchromatix_imx258_preview.so|7a2b55ac768b8297fe01cf8984226d15044f0255
+vendor/lib/libchromatix_imx258_snapshot.so|c08e5e1f5a203a6c9e3140d7197edd0674c2a7f7
+vendor/lib/libchromatix_imx258_zsl_preview_bu64244gwz.so|567bbfa15c0a328f5310635480d6aaade390b00f
+vendor/lib/libchromatix_imx258_zsl_video_bu64244gwz.so|023835bc6a71f4f17c4dc892d5c8812740cbe81d
 
 # IMX258 focus driver, EEPROM reader [stock-6.0.1]
 vendor/lib/libactuator_dw9800w_imx258.so|225f4d2592b5866ce1dceb9fe8aa5363aa655b2d
 vendor/lib/libmmcamera_imx258_cmb200_eeprom.so|6d5bb687d4f8772f354643f432f0a2d0e55df60f
-# PMIC flash driver, LeEco mm-camera 2.11 blob set (not stock Gree: see CAMERA.md).
-# The stock Gree build of this library exports flash driver type 3, which the
-# 2.11 sensor module rejects with "invalid flash driver type = 3"; that abort
-# leaves flash_available == 0 and the torch never appears in the capabilities.
-vendor/lib/libflash_pmic.so|92b66178ca3232e339f3cf1869cdccd9d4a6f86e
+# PMIC flash driver [stock]
+# stock 版导出 flash driver type 3，与 2.2.0 的 sensor module 匹配。
+# 之前那套「LeEco 2.11 版」的替换已删除。
+vendor/lib/libflash_pmic.so|f1dd4561ab1b402d3c1a80a472d84bc4d8d3794c
 
-# OV8856 front sensor chromatix set (front module on CCI master 1) [coolpad-c106]
+# --- stock G0245D camera blobs, 2026-12-04 全量补登 ---
+# 换 stock 字节时漏登记的库；sha1 取自当前 vendor 树实物。
+# 全部与 Stock/G0245D_HALO_1.2.4_K2_Stable.zip 的 system.img 一致。
+vendor/lib/libchromatix_imx258_cpp_video_4k.so|7482bc3bf6f3f0646299ff86645a7f69ef7477e5
+vendor/lib/libchromatix_imx258_liveshot.so|6a5d1b73e09e4a2bb9ec83b94da87904f8ab1efb
+vendor/lib/libchromatix_imx258_ofilm_4k_preview_dw9800w.so|75ad954f974fe3109449509e4bfd3349fa8f37bf
+vendor/lib/libchromatix_imx258_ofilm_4k_video_dw9800w.so|0ca351ce71edbe2250c16b0e2b1da667200a7d6b
+vendor/lib/libchromatix_imx258_ofilm_common.so|2d15dc14176151d9b35805c6df8e03c1eaac1bcb
+vendor/lib/libchromatix_imx258_ofilm_cpp_hfr_120.so|a01288e1d38e79312d660ca5c07ac03902acf8ba
+vendor/lib/libchromatix_imx258_ofilm_cpp_hfr_60.so|d06486a7e943f8f6f09745895b23b6dd12e498ab
+vendor/lib/libchromatix_imx258_ofilm_cpp_hfr_90.so|03486e80533be479458452b7c327c11627c33d80
+vendor/lib/libchromatix_imx258_ofilm_cpp_liveshot.so|92bba0f6038750e00f18032a79fe195b7fb8c1ea
+vendor/lib/libchromatix_imx258_ofilm_cpp_preview.so|0e0ff6fca2ff861d77ae439f598c582f4ae98dd9
+vendor/lib/libchromatix_imx258_ofilm_cpp_snapshot.so|c3f787fd152f20e7d2173ccc76585f9b673134fe
+vendor/lib/libchromatix_imx258_ofilm_cpp_video.so|97c2e1b4f7eb4384a2bcefb2457ff40b62edb144
+vendor/lib/libchromatix_imx258_ofilm_cpp_video_4k.so|81e721a94787eb1819c638e1fcfeff1d2e515dd7
+vendor/lib/libchromatix_imx258_ofilm_default_preview_dw9800w.so|452c452ff077e9672e34e793a05b8188c9aa3cb0
+vendor/lib/libchromatix_imx258_ofilm_default_video.so|77bef5bf843eb63284283731c6803486ad23a687
+vendor/lib/libchromatix_imx258_ofilm_default_video_dw9800w.so|cd30054ed4ca35beb702d2e266d2ec748e075637
+vendor/lib/libchromatix_imx258_ofilm_hfr_120.so|52e8f376b1af40525fd2ac08ba03a4d41295bed1
+vendor/lib/libchromatix_imx258_ofilm_hfr_120_dw9800w.so|9256a3bb08bd1edce4804b7c6fb8c13c693fd23b
+vendor/lib/libchromatix_imx258_ofilm_hfr_60.so|da8c844f72d4f7b13a11fa0dd5391e69400cac52
+vendor/lib/libchromatix_imx258_ofilm_hfr_60_dw9800w.so|b70f9df66c57812e0c667db58e8cd77f2cd5c1de
+vendor/lib/libchromatix_imx258_ofilm_hfr_90.so|445d6bc19cedfb94af1a9aa4cb7fe441662b1816
+vendor/lib/libchromatix_imx258_ofilm_hfr_90_dw9800w.so|b39bbd319b89f289f1bad93abcd57a93f0f651f4
+vendor/lib/libchromatix_imx258_ofilm_liveshot.so|3aefed41c7ef985ec44d281beecc7c51cb02a180
+vendor/lib/libchromatix_imx258_ofilm_postproc.so|e9437d8742ecd7c967f9766ed1f8667bd546c790
+vendor/lib/libchromatix_imx258_ofilm_preview.so|e5bff5cb4a4c949fc2060681c20348218f0746f1
+vendor/lib/libchromatix_imx258_ofilm_snapshot.so|4a93584cdd0b9786df6aac69d1f2e90b5db7fc7d
+vendor/lib/libchromatix_imx258_ofilm_video_4k.so|1817b574d3095969cda54ba7313b29f2e8f686bb
+vendor/lib/libchromatix_imx258_ofilm_zsl_preview_dw9800w.so|b129b90936da769169a2b072c1815d37213cd9ca
+vendor/lib/libchromatix_imx258_ofilm_zsl_video_dw9800w.so|702da11dc8a49200b6bd5aa4d64ce60f74f302bd
+vendor/lib/libchromatix_imx258_video_4k.so|ed577950f2697b330f8374627306bedbad96d108
+vendor/lib/libchromatix_ov8856_cmb199_a3_default_preview.so|5f7abbba1806773b139ae04d2c0d2443fc5b702b
+vendor/lib/libchromatix_ov8856_cmb199_a3_default_video.so|d7c8833a1af93a88c8d2bddc2cf7078dcc39ae45
+vendor/lib/libchromatix_ov8856_cmb199_a3_hfr_120.so|b6a3143ee88639c694cc775a02ea53ce303e3ece
+vendor/lib/libchromatix_ov8856_cmb199_a3_hfr_60.so|16ce4563f2e41e87bd06d15880035a7b7c88a300
+vendor/lib/libchromatix_ov8856_cmb199_a3_hfr_90.so|b5609e9ff34f740cdfab7f66a4c768cbaf4732bb
+vendor/lib/libchromatix_ov8856_cmb199_common.so|3cfe0aa22d8102046238a74678674bd5e7c0428c
+vendor/lib/libchromatix_ov8856_cmb199_cpp_ds_chromatix.so|05af19d2dc87fb8dffecbfc6944b466840d953d9
+vendor/lib/libchromatix_ov8856_cmb199_cpp_hfr_120.so|288af80d04969d26fd83e27d225bbcae3d724de4
+vendor/lib/libchromatix_ov8856_cmb199_cpp_hfr_60.so|7a1c9c1805e3145d3503b0b9d649e65b1b6126b2
+vendor/lib/libchromatix_ov8856_cmb199_cpp_hfr_90.so|870db7c83b07760b3628c6a5dd23a112609818af
+vendor/lib/libchromatix_ov8856_cmb199_cpp_liveshot.so|db5ac9cafecde5c7db739b4e68117365daf4c922
+vendor/lib/libchromatix_ov8856_cmb199_cpp_preview.so|c3f89d603d916a07e943953e3ebe1a2a9a120d13
+vendor/lib/libchromatix_ov8856_cmb199_cpp_snapshot.so|e915aca0235b1e10114e80a002f3b81e915ab3cd
+vendor/lib/libchromatix_ov8856_cmb199_cpp_us_chromatix.so|067732a8695100c67201de90b4800d3cde52af4a
+vendor/lib/libchromatix_ov8856_cmb199_cpp_video.so|508f299f2753e7b6a96f8d70252b3d4fe936ddf6
+vendor/lib/libchromatix_ov8856_cmb199_cpp_video_full.so|4792483f200c8e3270cbc9849b2255388e969cff
+vendor/lib/libchromatix_ov8856_cmb199_default_video.so|cc8b0755973bc4b257dc882b5bb7226203b0c258
+vendor/lib/libchromatix_ov8856_cmb199_hfr_120.so|db03a24f2304ad26454e1b86876d72f0f7f53cfa
+vendor/lib/libchromatix_ov8856_cmb199_hfr_60.so|a79fab2018097e06db3ae4657d5c8bdb49e10ed5
+vendor/lib/libchromatix_ov8856_cmb199_hfr_90.so|2956a400eb5384752981fdcac1098cd550911751
+vendor/lib/libchromatix_ov8856_cmb199_postproc.so|b7017a79eba4fb4be44c40656352c162b9248833
+vendor/lib/libchromatix_ov8856_cmb199_preview.so|d8d9d4b78a926a964dcbe0e3befb83447e6ecfa1
+vendor/lib/libchromatix_ov8856_cmb199_snapshot.so|8fc5c871c0df84857239ecfea36e3fa6be201181
+vendor/lib/libchromatix_ov8856_cmb199_video_full.so|77a6296a1a1477b5cf0ffabf0872727be526ccaf
+vendor/lib/libchromatix_ov8856_cmb199_zsl_preview.so|faed2b412bfd9d0e4d56d5a4d0837e6bdb83e2ac
+vendor/lib/libchromatix_ov8856_cmb199_zsl_video.so|5bc9837f483acf93c93e20135120be191026b990
+vendor/lib/libchromatix_ov8858_a3_default_preview.so|9b50015ebcc00df9979929ed53ac448b68d87bf4
+vendor/lib/libchromatix_ov8858_a3_default_video.so|4e5189dfe765b5c65be1d58c06f0c88d1c350726
+vendor/lib/libchromatix_ov8858_a3_hfr_120.so|0cc42046541cc3067c843546054f9aa6b2a2dcad
+vendor/lib/libchromatix_ov8858_a3_hfr_60.so|f6bf876b92f8e8546301afc8b2de9e2bcc1b5e8c
+vendor/lib/libchromatix_ov8858_a3_hfr_90.so|42dff80240477cd7c29cf26f44e5f845a9debf8c
+vendor/lib/libchromatix_ov8858_common.so|7cdc77b2904015f0da3b118ce382ecbfad730838
+vendor/lib/libchromatix_ov8858_cpp_ds_chromatix.so|88147409eb2496042b765da0c0bdb825f390808d
+vendor/lib/libchromatix_ov8858_cpp_hfr_120.so|97e9ea725025e60b2a37a588e1241d88e1ec0248
+vendor/lib/libchromatix_ov8858_cpp_hfr_60.so|9d64a2289cc7c446a349bc389e400b9e4942320d
+vendor/lib/libchromatix_ov8858_cpp_hfr_90.so|1aa78c2074d09382ac540978869605764486b504
+vendor/lib/libchromatix_ov8858_cpp_liveshot.so|1eb5f282f28c8b88ae5481974509f6c12ad9a7cc
+vendor/lib/libchromatix_ov8858_cpp_preview.so|4756b244cc683981af531eb984a97d1cf8c0053b
+vendor/lib/libchromatix_ov8858_cpp_snapshot.so|88032d10d72b9e6f1abe1fc2d1786a3fb386b2b9
+vendor/lib/libchromatix_ov8858_cpp_us_chromatix.so|8aa5a48eb4ec01652166922d9521c8a7e89d9661
+vendor/lib/libchromatix_ov8858_cpp_video.so|95ea444b9718477284c1e1be04fcda424c7ea225
+vendor/lib/libchromatix_ov8858_default_video.so|a4f651c519682109b41e87020daffff4e29aa501
+vendor/lib/libchromatix_ov8858_hfr_120.so|362256c18cf44e755dccbf217aef392d4e48d3b0
+vendor/lib/libchromatix_ov8858_hfr_60.so|da87767d34dcfba037ee55c048a3a792a4f4c94e
+vendor/lib/libchromatix_ov8858_hfr_90.so|6376c56ee7a479f9d15b1ed9b659a3e93ad3d434
+vendor/lib/libchromatix_ov8858_liveshot.so|8efb3013121bb54a2599995a6fc71c4a39cbb085
+vendor/lib/libchromatix_ov8858_postproc.so|0de26a57bbc370db6f5bb272da981cc10f7e8219
+vendor/lib/libchromatix_ov8858_preview.so|138d73ca69fe60dc6b72b440a18ccbe6bdfdd8fd
+vendor/lib/libchromatix_ov8858_snapshot.so|df030c415fe029cd96892dfaf5b0dc86739a660b
+vendor/lib/libchromatix_ov8858_zsl_preview.so|c5a468a3b31b2c6b8f0659ca04ee88862296c35e
+vendor/lib/libchromatix_ov8858_zsl_video.so|87236a23fc878384529d6af615ae1c7bd3ba712d
+vendor/lib/libmmcamera_imx258.so|36109e7781e9fdf332cda52209a38b1aa90f0fc4
+vendor/lib/libmmcamera_ov8856_cmb199.so|242863ad5b05578dd99178832112267aa812e330
+vendor/lib/libmmcamera_ov8858.so|635878ef11395ec9c4cc20a617c9680fd1dc23a6
+vendor/lib/libmmcamera_sunny_d8v03c_eeprom.so|8258696662a09fe4b9aebc3ec702f2f7dc871b81
+vendor/lib/libmmcamera_truly_cmb199_eeprom.so|2ebb5b41fe3163dcc6efa8ca2add9b111efb9e8a
+
+# OV8856 front sensor + chromatix set (front module on CCI master 1) [stock]
 #
-# Only the tuning blocks are extracted: their library names are what
-# camera/ov8856_cmb199_chromatix.xml asks for (ov8856_preview, ov8856_common, ...),
-# so the original coolpad file names must be kept verbatim.
-#
-# The sensor library itself is NOT here.  libmmcamera_ov8856.so from the same
-# coolpad dump is a 3.x-generation build (plain "ov8856" sensor name, I2C address
-# 0x6c, one extra word in sensor_lib_t) and the stock Gree
-# libmmcamera_ov8856_cmb199.so is a 2.2.0 build; neither works with the 2.11
-# daemon.  The installed library is the patched 2.11 conversion kept in the device
-# tree at camera/libmmcamera_ov8856_cmb199.so and installed by device.mk.
-vendor/lib/libchromatix_ov8856_a3_default_preview.so|7094dc66722d051682784da1e754c1ae38469e44
-vendor/lib/libchromatix_ov8856_a3_default_video.so|f1d6b9c57f77bf6e446bea76c132f91643dc1fef
-vendor/lib/libchromatix_ov8856_a3_hfr_120.so|849707749e4a75dcf6bfa0ef1d63ec0c7067e1aa
-vendor/lib/libchromatix_ov8856_a3_hfr_60.so|3a9c9230e2203f4c98c4a215c29fca0de629d98c
-vendor/lib/libchromatix_ov8856_a3_hfr_90.so|547ead2bff1fa42a04dc4cf1491734b17a7239a9
-vendor/lib/libchromatix_ov8856_common.so|f11a472c89586b659fcf66765c8e18ac2573f585
-vendor/lib/libchromatix_ov8856_cpp_ds_chromatix.so|112df833ffb0efb3456e7ab251ea8b4313ff9abe
-vendor/lib/libchromatix_ov8856_cpp_hfr_120.so|0c3282973828863bbe7ca7c1661b3ee4d804583a
-vendor/lib/libchromatix_ov8856_cpp_hfr_60.so|d478ee3d76d11dc7d5c48ea226ec1df0d9eb2fee
-vendor/lib/libchromatix_ov8856_cpp_hfr_90.so|7ddcbed2fbe264b312f7097dfae975918fbaa32e
-vendor/lib/libchromatix_ov8856_cpp_liveshot.so|1c9c26dd5e3ddf62fe763b818937a7f81c7185d6
-vendor/lib/libchromatix_ov8856_cpp_preview.so|56dc488dc6cf40b04fb79c29d8f83a14412d56a1
-vendor/lib/libchromatix_ov8856_cpp_snapshot.so|4d46ad247a8698c4967c3a19366aab1ab0d0a20c
-vendor/lib/libchromatix_ov8856_cpp_us_chromatix.so|2edb288aa49f6fbb3e8c2ce829d06297de45f56d
-vendor/lib/libchromatix_ov8856_cpp_video.so|17676d6e361830e39b1942bc43cfd49946ff629d
-vendor/lib/libchromatix_ov8856_default_video.so|1f329883193ff57a8650b215c182b631cd26f526
-vendor/lib/libchromatix_ov8856_hfr_120.so|da4920ae086f3016ff492a1dae07218f63671d3f
-vendor/lib/libchromatix_ov8856_hfr_60.so|d2bbb9b111d495702f1461e203d0f82583905a7c
-vendor/lib/libchromatix_ov8856_hfr_90.so|fd0b9cfea8d41629e2df1a40bf99f8f62c294bba
-vendor/lib/libchromatix_ov8856_liveshot.so|8deda9504b8dd2ae76008dc34997faef6ce60162
-vendor/lib/libchromatix_ov8856_postproc.so|fe54fc446c18ca540ae844ef0d63d6e785edc441
-vendor/lib/libchromatix_ov8856_preview.so|758622f078ac7db1c92e7b6c2da50be1c23c6f62
-vendor/lib/libchromatix_ov8856_snapshot.so|5c297eeef40628b612ebed3a0367ec0e7e26a3fe
-vendor/lib/libchromatix_ov8856_zsl_preview.so|e4d4c61b12aa91ee04f77853be320f18e98036f0
-vendor/lib/libchromatix_ov8856_zsl_video.so|453fd5612a4d7821de1b1ea5579be2b0f98222be
+# 全部 stock 原版。tuning XML（camera/ov8856_cmb199_chromatix.xml）内部引用的
+# 是 stock 自己的库名，所以这里照抄清单即可，不需要改文件名、也不需要任何
+# 2.11 sensor_lib_t 转换。早前那套 coolpad 裸名
+# libchromatix_ov8856_*.so 与转换出来的 libmmcamera_ov8856_cmb199.so 均已删除。
