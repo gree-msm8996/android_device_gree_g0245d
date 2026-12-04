@@ -227,7 +227,7 @@ service sensors /vendor/bin/sensors.qcom
     # the Android 11 gemini libqmi_cci hangs in sns_sam_init. Keep the stock
     # copy private to this service: replacing the global lib breaks cnd,
     # which needs qmi_cci_os_signal_wait from the newer library.
-    setenv LD_LIBRARY_PATH /system/vendor/lib64/sensors_qcci
+    setenv LD_LIBRARY_PATH /vendor/lib64/sensors_qcci
     # NOTE: no `socket sensor_ctl_socket` directive — stock (init.qcom.rc)
     # also has none; the daemon creates its own server socket (labeled via
     # the type_transition in sensors.te). An init-created socket just leaves
