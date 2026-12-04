@@ -100,7 +100,6 @@ special_mode_mask values:
       <ISPSnapshot>imx258_preview</ISPSnapshot>
       <ISPVideo>imx258_preview</ISPVideo>
       <CPPVideo>imx258_cpp_video</CPPVideo>
-      <CPPPreview>imx258_cpp_video</CPPPreview>
       <A3Preview>imx258_4k_preview_bu64244gwz</A3Preview>
       <A3Video>imx258_4k_video_bu64244gwz</A3Video>
     </ChromatixName>

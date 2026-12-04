@@ -34,87 +34,57 @@ PRODUCT_COPY_FILES += \
 # and all other device-specific blobs are declared in
 # vendor/gree/g0245d (see extract-files.sh + proprietary-files.txt).
 
-# Camera: the patched mm-qcamera-daemon and the whole mm-camera platform stack
-# are not machine-specific, so they are installed from device/gree/msm8996-common
-# (msm8996.mk + camera_blobs/BLOBS.md). Only the imx258 sensor side, which is
-# CMOS-specific, is declared by this device.
+# Camera
 #
-# The two camera XMLs are board description, not blobs, so they live here rather
-# than in the vendor tree. /vendor/etc/camera is the only path the LeEco sensor
-# module probes.
+# 路线：stock G0245D 相机 blob + 源码编译的 CAF camera HAL。
+# 不再使用 LeEco mm-camera 2.11 的 daemon / 模块，也不再使用从 natrium /
+# coolpad 移植来的 imx258 / ov8856 CMOS 库。
 #
-# The front sensor library is a *patched* blob, not an extracted one: the stock
-# Gree libmmcamera_ov8856_cmb199.so is an mm-camera 2.2.0 build whose sensor_lib_t
-# layout the 2.11 daemon cannot parse, so work/front-cam-ov8856/convert_cmb199_211.py
-# rewrites it into the 2.11 layout.  Patched blobs live in the device tree and are
-# installed from here (same rule as the fingerprint blobs below); the vendor tree
-# keeps only extracted files, so this library is deliberately absent from both
-# proprietary-files.txt and g0245d-vendor.mk.
-#   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
-#   converter: work/front-cam-ov8856/convert_cmb199_211.py
-#   result:    sha1 da7e28ffd5a814fe8a8f379e5b1ec9badd79d70a
+# 边界划分：
+#   HAL（camera.msm8996 + libmmcamera_interface + libmmjpeg_interface）
+#       —— 源码，见 hardware/qcom/camera，要针对 stock blob 的 ABI 改
+#   daemon + 它 dlopen 的 mm-camera 模块
+#       —— stock G0245D Android 6 blob，放在 vendor/gree 与
+#          device/gree/msm8996-common/camera_blobs
+#   板级描述（本文件）
+#       —— 只装 XML，不装库
 #
-# 2026-12-04 (session 55): res_info entries (48 bytes each, +0x04 = u16
-# line_length_pclk/HTS, +0x06 = u16 frame_length_lines/VTS, +0x08 = u32
-# vt_pixel_clk) were all zero in the previous build because an older version of
-# the converter explicitly cleared those three fields.  That made the front
-# camera feed HTS=VTS=0 to the AFD (anti-flicker) thread, which computes
-# fps = pclk / (HTS * VTS) and therefore died with SIGFPE in
-# libmmcamera2_stats_modules.so 0xae79 (__aeabi_ldiv0+8), reached from
-# isp_handler_module_set_stream_config -> mct_list_traverse on the CAM_MctServ
-# thread.  Symptom before the crash: flickering scene, AE hunting, low preview
-# frame rate, "cannot connect to camera" afterwards.  The converter now copies
-# the table verbatim and asserts HTS/VTS/pclk are non-zero and VTS >= height.
-# Stock ov8856 values: 3264x2448 HTS=1932 VTS=2490 vt_pclk=144MHz (29.93 fps),
-# 1632x1224 HTS=3744 VTS=1246 (30.87 fps), 1632x1224 HTS=1932 VTS=1246
-# (59.82 fps), 1408x792 HTS=1932 VTS=828 (90 fps), 640x480 HTS=1932 VTS=620
-# (120 fps) - matching ov8856's real mode list, which confirms the field order.
+# 全部 blob 的权威来源是 Stock/G0245D_HALO_1.2.4_K2_Stable.zip -> system.img，
+# 抽取与核对脚本：work/stock-camera/{extract-stock-fw,sync-vendor-blobs}.sh。
+# 2026-12-04 核对结果：vendor 树原来 144 个相机库里 133 个不是 stock 那一代
+# （msm8996-common 83/91 不同、7 个 stock 根本没有；g0245d 50/53 不同），
+# 已整批替换为 stock 字节。
 #
-# 2026-12-02 (session 48): sensor_lib_t+0x208 (frame_length_lines, file offset
-# 0x3210) is 2490 again instead of 7470.  7470 gives the AEC the exposure it asks
-# for but pins the front sensor at ~1.4 fps (2.5 fps in video mode); starting a
-# recording then makes Camera3Device::waitUntilDrainedLocked time out after 5s
-# (-110), createStream fails with "Device has encountered a serious error", and
-# MediaRecorder.start() throws IllegalStateException.  With 2490 the front
-# preview runs at 30 fps and recording works (28.29s avc1+mp4a output verified).
-# The trade-off is a darker low-light image; dynamic VTS would need daemon work.
+# XML 全部只装 /vendor/etc/camera（不再往 /system 塞）。
 #
-# The conversion also has to hand the 2.11 daemon a gain-calculating function:
-# libmmcamera2_sensor_modules.so only keeps a usable exposure pipeline when
-# sensor_lib_t+0x383c8 is non-NULL (it blx's it with (gain, line_count, out,
-# unused)); otherwise it falls back to sensor_cmn_calc_exposure, which reads the
-# +0x383c4 selector and returns -1 unless that is 1 or 2.  The stock 2.2.0
-# library already contains exactly the right routine at 0x6f0 and its argument
-# convention matches, so the converter points +0x383c8 at it.  That slot lives in
-# .data and therefore has to be run-time relocated: the ELF has no
-# R_ARM_RELATIVE for it and .rel.dyn is immediately followed by .rel.plt, so the
-# converter retargets the __dso_handle entry (r_offset 0x4000) to 0x3c3d0.
-# __dso_handle only ever gets compared for equality by __cxa_atexit/finalize, so
-# leaving it unrelocated at its literal 0x4000 is harmless.
+# stock libmmcamera2_sensor_modules.so 的 XML 查找是两段式，两个 .rodata 字面量
+# 相距 101 字节：
+#     "%s%s" = "/data/misc/camera/"           + "msm8996_camera_G0245D.xml"
+#     读失败 → " read fail (non-fatal) %s. Trying from system partition"
+#     "%s%s" = "/system/etc/camera/"          + "msm8996_camera_G0245D.xml"
+# 第一段是 stock 留的覆盖钩子，正常必然失败（文件不存在）；真正生效的是第二段。
+# Treble 要求 /vendor 自包含、/system 不承载 vendor 配置（VTS 会判 fail），所以
+# 第二段已在 camera_blobs/libmmcamera2_sensor_modules.so 里等长改写成
+# "/vendor/etc/camera/"（19 -> 19 字节，仅此一处），XML 因此只装 vendor。
+# /vendor/etc/camera 走 AOSP 默认 vendor_configs_file 标签，
+# public/domain.te 已有 `allow domain vendor_configs_file:dir r_dir_perms` 与
+# `:file { read open getattr map }`，mm-qcamerad 无需额外 sepolicy。
 #
-# The rear imx258 library is patched too, for a different reason: stopping a
-# recording makes the daemon die with SIGFPE and throw the video away.
-# libmmcamera2_sensor_modules.so's cmd 0x12 handler (calculate_exposure_start_
-# timestamp, 0x28298) computes  lines*1e9 / pclk  where pclk is read from the
-# per-resolution table entry selected by sensor_lib_params+0x66.  On stop that
-# field is reset to -1 ("not selected", 0x23796 movw r0,#0xffff) while
-# sensor_fc_process still runs one more time off the SOF, so the lookup lands
-# 48 bytes before the table - in zero padding - and pclk reads 0, which raises
-# SIGFPE.  work/front-cam-ov8856/patch_pclk.py seeds that single 4-byte slot
-# with entry 0's pixel clock; nothing else changes, and -1 keeps its meaning.
-#   source:    vendor/gree/g0245d/proprietary/vendor/lib/libmmcamera_imx258.so
-#              (sha1 e8e554e2f066a6ce95585af7df34ab85b4ec7493)
-#   patcher:   work/front-cam-ov8856/patch_pclk.py
-#   result:    sha1 82e22fb401e7d99f4814f224fc2d7128c9f3557e
-# Because it replaces a stock blob under the same destination, the stock entry
-# is removed from proprietary-files.txt (124) and g0245d-vendor.mk (58);
-# otherwise the two copies race and the extracted one may win.
+# 内容是 stock 原版：CameraId 0 = imx258 后摄（dw9800w_imx258 马达 + pmic 闪光灯
+# + imx258_cmb200 EEPROM），CameraId 2 = ov8856_cmb199 前摄（truly_cmb199 EEPROM），
+# 另有一份 ov8858 备选块（probe 会失败，属正常）。
+#
+# chromatix 库名由 tuning XML 内部的 <ChromatixName> 决定，stock XML 里写的是
+# ov8856_cmb199_*，因此 vendor 树里带的是 libchromatix_ov8856_cmb199_*.so；
+# 早期 2.11 方案用的裸名 libchromatix_ov8856_*.so（coolpad 移植）已全部移除。
+CAMERA_XMLS := \
+    msm8996_camera_G0245D.xml \
+    imx258_chromatix.xml \
+    ov8856_cmb199_chromatix.xml \
+    ov8858_chromatix.xml
+
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/camera/msm8996_camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/msm8996_camera.xml \
-    $(LOCAL_PATH)/camera/imx258_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/imx258_chromatix.xml \
-    $(LOCAL_PATH)/camera/ov8856_cmb199_chromatix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/camera/ov8856_cmb199_chromatix.xml \
-    $(LOCAL_PATH)/camera/libmmcamera_imx258.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera_imx258.so \
-    $(LOCAL_PATH)/camera/libmmcamera_ov8856_cmb199.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera_ov8856_cmb199.so
+    $(foreach f,$(CAMERA_XMLS),$(LOCAL_PATH)/camera/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/camera/$(f))
 
 # Input
 PRODUCT_COPY_FILES += \

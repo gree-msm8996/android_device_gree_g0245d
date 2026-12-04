@@ -85,45 +85,17 @@ LensInfo : Information of the lens present in the module.
 <EepromName>imx258_gt24c16</EepromName>
 -->
 
-<!--
-  G0245D camera module list - rear imx258 only.
-
-  The front module has no working sensor library: the stock Gree ov8856 lib is a
-  2.2.0 generation build whose embedded sensor_lib_t layout the LeEco mm-camera
-  2.11 sensor module cannot parse, so module_sensor_update_settings_size() reads
-  a negative size and the whole sensor module init aborts - taking the rear
-  camera down with it.  A front entry must not be added back until an
-  ov8856 lib of the matching generation exists.
-
-  Everything below describes the physical board: imx258, dw9800w focus driver,
-  cmb200 eeprom, PMIC flash, CSID core 0 with 4 lanes on 0x4320.
-
-  <FlashName>pmic</FlashName> selects libflash_pmic.so, which the mm-camera
-  2.11 sensor module loads with dlopen() during flash_init().  The library that
-  ships with the Gree stock blob is too new: its exported driver type is 3,
-  which this generation only accepts as
-
-      flash_load_lib: Loading library libflash_pmic.so
-      flash_init: invalid flash driver type = 3
-      module_sensor_flash_init: sensor_failure : LED_FLASH_INIT failed
-
-  and a failed flash init aborts module_sensor_offload_init_config, which
-  leaves flash_available == 0 and costs the torch.  The libflash_pmic.so in the
-  vendor tree is therefore taken from the LeEco mm-camera 2.11 blob set (see
-  CAMERA.md); it reports a driver type of 1 and drives the same
-  /dev/v4l-subdev12 msm_camera_flash node that the PMIC LED driver registers.
--->
 <CameraConfigurationRoot>
   <CameraModuleConfig>
     <CameraId>0</CameraId>
     <SensorName>imx258</SensorName>
     <ActuatorName>dw9800w_imx258</ActuatorName>
+    <FlashName>pmic</FlashName>
     <EepromName>imx258_cmb200</EepromName>
     <ChromatixName>imx258_chromatix</ChromatixName>
     <ModesSupported>1</ModesSupported>
     <Position>BACK</Position>
-    <FlashName>pmic</FlashName>
-    <MountAngle>270</MountAngle>
+    <MountAngle>90</MountAngle>
     <CSIInfo>
       <CSIDCore>0</CSIDCore>
       <LaneMask>0x1F</LaneMask>
@@ -139,36 +111,10 @@ LensInfo : Information of the lens present in the module.
       <MinFocusDistance>0.1</MinFocusDistance>
     </LensInfo>
   </CameraModuleConfig>
-  <!-- Front: OV8856, CCI master 1, csiphy/csid 2, no actuator.
-       Wiring taken verbatim from the stock G0245D XML
-       (/etc/camera/msm8996_camera_G0245D.xml) and the board DT
-       (qcom,camera@2 in g0245d-camera-sensor.dtsi):
-         CCI master 1, CSID core 2, LaneMask 0x07 (2 data lanes),
-         LaneAssign 0x4320, mount angle 270, VDIG on gpio21,
-         Vana = pm8994_l29, VIO = pm8994_lvs1.
-
-       SensorName is "ov8856_cmb199" (stock G0245D value), which makes the
-       daemon load libmmcamera_ov8856_cmb199.so and look for
-       /vendor/etc/camera/ov8856_cmb199_chromatix.xml.  The library installed
-       under that name is NOT the stock Gree one: the stock blob is an
-       mm-camera 2.2.0 build whose sensor_lib_t the 2.11 daemon cannot parse,
-       so device.mk installs a 2.2.0 -> 2.11 conversion of it instead (see
-       camera/libmmcamera_ov8856_cmb199.so and device.mk).  A plain
-       libmmcamera_ov8856.so is not usable either: that coolpad build carries
-       I2C address 0x6c and probes "read id failed".  The board's front sensor
-       answers at address 0x20 (SID strapped high), id 0x885a, verified on
-       hardware.
-
-       No <EepromName>: the stock truly_cmb199 eeprom lib kills the whole
-       sensor module (module_sensor_update_settings_size fails with an empty
-       sensor slot and HAL ends up with 0 cameras), so the node is omitted
-       and the front runs without calibration data.
-
-       No <FlashName>: the front module has no flash, and the board flash
-       node is deliberately absent for the rear too (see the note above). -->
   <CameraModuleConfig>
     <CameraId>2</CameraId>
     <SensorName>ov8856_cmb199</SensorName>
+	<EepromName>truly_cmb199</EepromName>
     <ChromatixName>ov8856_cmb199_chromatix</ChromatixName>
     <ModesSupported>1</ModesSupported>
     <Position>FRONT</Position>
@@ -185,6 +131,29 @@ LensInfo : Information of the lens present in the module.
       <TotalFocusDistance>1.98</TotalFocusDistance>
       <HorizontalViewAngle>84.0</HorizontalViewAngle>
       <VerticalViewAngle>84.0</VerticalViewAngle>
+      <MinFocusDistance>0.1</MinFocusDistance>
+    </LensInfo>
+  </CameraModuleConfig>
+  <CameraModuleConfig>
+    <CameraId>2</CameraId>
+    <SensorName>ov8858</SensorName>
+    <EepromName>sunny_d8v03c</EepromName>
+    <ChromatixName>ov8858_chromatix</ChromatixName>
+    <ModesSupported>1</ModesSupported>
+    <Position>FRONT</Position>
+    <MountAngle>270</MountAngle>
+    <CSIInfo>
+      <CSIDCore>2</CSIDCore>
+      <LaneMask>0x07</LaneMask>
+      <LaneAssign>0x4320</LaneAssign>
+      <ComboMode>0</ComboMode>
+    </CSIInfo>
+    <LensInfo>
+      <FocalLength>2.58</FocalLength>
+      <FNumber>2.4</FNumber>
+      <TotalFocusDistance>1.98</TotalFocusDistance>
+      <HorizontalViewAngle>68.0</HorizontalViewAngle>
+      <VerticalViewAngle>51.0</VerticalViewAngle>
       <MinFocusDistance>0.1</MinFocusDistance>
     </LensInfo>
   </CameraModuleConfig>
