@@ -53,11 +53,19 @@ TARGET_KERNEL_ADDITIONAL_FLAGS := LLVM_IAS=1 KCFLAGS="$(GREE_KERNEL_KCFLAGS)"
 BOARD_CACHEIMAGE_PARTITION_SIZE := 268435456
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 59212771328
 
-# G0245D has no vendor/cust partition: system-as-vendor. Clear the
-# msm8996-common vendor image flags so no vendor.img is built; vendor files
-# install into system/vendor (TARGET_COPY_OUT_VENDOR falls back to it).
-BOARD_VENDORIMAGE_PARTITION_SIZE :=
-BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE :=
+# vendor partition: GPT entry 37 (sde37), carved from the previously unused
+# last_parti placeholder (sectors 874864..1048570 on the 4K-LBA sde, total
+# 173707 x 4096 B = 711503872 B; image size rounded down to a BOARD_FLASH_
+# BLOCK_SIZE multiple as required by build_image.py). Formatted ext4 in TWRP
+# 2026-12-04, twrp-form-vendor.sh v2. With a real vendor image the build
+# creates the /system/vendor -> /vendor symlink inside system.img, so vendor
+# blobs with hardcoded /system/vendor paths (thermal-engine, netmgrd,
+# sensors.qcom RUNPATH) keep working unchanged.
+BOARD_VENDORIMAGE_PARTITION_SIZE := 711458816
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+# Required by board_config.mk when a vendor image is defined (this tree's
+# build checks the variable instead of auto-switching it).
+TARGET_COPY_OUT_VENDOR := vendor
 
 # Inherit from the proprietary version
 -include vendor/gree/g0245d/BoardConfigVendor.mk
