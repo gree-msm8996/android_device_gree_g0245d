@@ -52,7 +52,23 @@ PRODUCT_COPY_FILES += \
 # proprietary-files.txt and g0245d-vendor.mk.
 #   source:    work/stock-libmmcamera_ov8856_cmb199.so  (md5 a94314df8aa8a0d18662e2c912cff0e8)
 #   converter: work/front-cam-ov8856/convert_cmb199_211.py
-#   result:    sha1 5fff38ee561f7bcaae2c382ba8790f5345bb69c0
+#   result:    sha1 da7e28ffd5a814fe8a8f379e5b1ec9badd79d70a
+#
+# 2026-12-04 (session 55): res_info entries (48 bytes each, +0x04 = u16
+# line_length_pclk/HTS, +0x06 = u16 frame_length_lines/VTS, +0x08 = u32
+# vt_pixel_clk) were all zero in the previous build because an older version of
+# the converter explicitly cleared those three fields.  That made the front
+# camera feed HTS=VTS=0 to the AFD (anti-flicker) thread, which computes
+# fps = pclk / (HTS * VTS) and therefore died with SIGFPE in
+# libmmcamera2_stats_modules.so 0xae79 (__aeabi_ldiv0+8), reached from
+# isp_handler_module_set_stream_config -> mct_list_traverse on the CAM_MctServ
+# thread.  Symptom before the crash: flickering scene, AE hunting, low preview
+# frame rate, "cannot connect to camera" afterwards.  The converter now copies
+# the table verbatim and asserts HTS/VTS/pclk are non-zero and VTS >= height.
+# Stock ov8856 values: 3264x2448 HTS=1932 VTS=2490 vt_pclk=144MHz (29.93 fps),
+# 1632x1224 HTS=3744 VTS=1246 (30.87 fps), 1632x1224 HTS=1932 VTS=1246
+# (59.82 fps), 1408x792 HTS=1932 VTS=828 (90 fps), 640x480 HTS=1932 VTS=620
+# (120 fps) - matching ov8856's real mode list, which confirms the field order.
 #
 # 2026-12-02 (session 48): sensor_lib_t+0x208 (frame_length_lines, file offset
 # 0x3210) is 2490 again instead of 7470.  7470 gives the AEC the exposure it asks
