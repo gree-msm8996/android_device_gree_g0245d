@@ -34,20 +34,57 @@ PRODUCT_COPY_FILES += \
 # and all other device-specific blobs are declared in
 # vendor/gree/g0245d (see extract-files.sh + proprietary-files.txt).
 
-# Camera: mm-qcamera-daemon is an Android-6 (32-bit) blob that double-destroys
-# a pthread mutex on the CAM_stopisp thread.  Upstream used the LD_PRELOAD shim
-# libshim_mutex.so (rc: mm-qcamera-daemon) to intercept pthread_mutex_destroy.
-# Under SELinux enforcing, init does a domain transition when starting the
-# daemon, which sets AT_SECURE=1; bionic then *ignores* LD_PRELOAD entirely, so
-# the shim is never loaded and the daemon aborts with FORTIFY / SIGABRT on a
-# cold camera open.  (In permissive AT_SECURE stays 0, hiding the bug.)
-# Fix: this copy of the daemon has libshim_mutex.so added as a DT_NEEDED entry.
-# DT_NEEDED is honoured even with AT_SECURE=1, so the shim is always loaded and
-# the mutex interposition works in enforcing.  The stock declaration in
-# vendor/gree/msm8996-common/msm8996-common-vendor.mk is removed so this patched
-# copy is the sole source for /vendor/bin/mm-qcamera-daemon.
+# Camera
+#
+# 路线：stock G0245D 相机 blob + 源码编译的 CAF camera HAL。
+# 不再使用 LeEco mm-camera 2.11 的 daemon / 模块，也不再使用从 natrium /
+# coolpad 移植来的 imx258 / ov8856 CMOS 库。
+#
+# 边界划分：
+#   HAL（camera.msm8996 + libmmcamera_interface + libmmjpeg_interface）
+#       —— 源码，见 hardware/qcom/camera，要针对 stock blob 的 ABI 改
+#   daemon + 它 dlopen 的 mm-camera 模块
+#       —— stock G0245D Android 6 blob，放在 vendor/gree 与
+#          device/gree/msm8996-common/camera_blobs
+#   板级描述（本文件）
+#       —— 只装 XML，不装库
+#
+# 全部 blob 的权威来源是 Stock/G0245D_HALO_1.2.4_K2_Stable.zip -> system.img，
+# 抽取与核对脚本：work/stock-camera/{extract-stock-fw,sync-vendor-blobs}.sh。
+# 2026-12-04 核对结果：vendor 树原来 144 个相机库里 133 个不是 stock 那一代
+# （msm8996-common 83/91 不同、7 个 stock 根本没有；g0245d 50/53 不同），
+# 已整批替换为 stock 字节。
+#
+# XML 全部只装 /vendor/etc/camera（不再往 /system 塞）。
+#
+# stock libmmcamera2_sensor_modules.so 的 XML 查找是两段式，两个 .rodata 字面量
+# 相距 101 字节：
+#     "%s%s" = "/data/misc/camera/"           + "msm8996_camera_G0245D.xml"
+#     读失败 → " read fail (non-fatal) %s. Trying from system partition"
+#     "%s%s" = "/system/etc/camera/"          + "msm8996_camera_G0245D.xml"
+# 第一段是 stock 留的覆盖钩子，正常必然失败（文件不存在）；真正生效的是第二段。
+# Treble 要求 /vendor 自包含、/system 不承载 vendor 配置（VTS 会判 fail），所以
+# 第二段已在 camera_blobs/libmmcamera2_sensor_modules.so 里等长改写成
+# "/vendor/etc/camera/"（19 -> 19 字节，仅此一处），XML 因此只装 vendor。
+# /vendor/etc/camera 走 AOSP 默认 vendor_configs_file 标签，
+# public/domain.te 已有 `allow domain vendor_configs_file:dir r_dir_perms` 与
+# `:file { read open getattr map }`，mm-qcamerad 无需额外 sepolicy。
+#
+# 内容是 stock 原版：CameraId 0 = imx258 后摄（dw9800w_imx258 马达 + pmic 闪光灯
+# + imx258_cmb200 EEPROM），CameraId 2 = ov8856_cmb199 前摄（truly_cmb199 EEPROM），
+# 另有一份 ov8858 备选块（probe 会失败，属正常）。
+#
+# chromatix 库名由 tuning XML 内部的 <ChromatixName> 决定，stock XML 里写的是
+# ov8856_cmb199_*，因此 vendor 树里带的是 libchromatix_ov8856_cmb199_*.so；
+# 早期 2.11 方案用的裸名 libchromatix_ov8856_*.so（coolpad 移植）已全部移除。
+CAMERA_XMLS := \
+    msm8996_camera_G0245D.xml \
+    imx258_chromatix.xml \
+    ov8856_cmb199_chromatix.xml \
+    ov8858_chromatix.xml
+
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/camera/mm-qcamera-daemon:$(TARGET_COPY_OUT_VENDOR)/bin/mm-qcamera-daemon
+    $(foreach f,$(CAMERA_XMLS),$(LOCAL_PATH)/camera/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/camera/$(f))
 
 # Input
 PRODUCT_COPY_FILES += \
