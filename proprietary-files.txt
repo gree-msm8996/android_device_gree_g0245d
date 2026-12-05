@@ -51,6 +51,12 @@ vendor/bin/gx_fpd|fc99a7caf09464a0a4a59fc2f0e66b2cebc4bfd8
 vendor/lib64/libfpalgorithm.so|6aaa002bd1046fa3424bb99b3c8bd506ad99e3cb
 vendor/lib64/libfp_client.so|ffd0ec58530fc2d8268233fa99aeccfc3bd9c138
 vendor/lib64/libfpservice.so|bf1fcf2de0d6863361d4b5a5e840636247ed1a4e
+# NOTE: libfpservice.so above is the pristine G0215D blob, kept as the patch
+# input only. What gets installed is fingerprint/libfpservice.so (same file with
+# is_screen_on() rewritten to `mov w0,#1 ; ret` in the device tree); the install
+# line for this destination was removed from g0245d-vendor.mk. Regenerating that
+# makefile with setup-makefiles.sh brings back a duplicate copy rule - delete it
+# again. Details: fingerprint/BLOBS.md, work/fp_tool/make-libfpservice.py.
 
 # GPS: the source-built QTI stack (device/gree/msm8996-common/gps) provides
 # everything. The Android 6 gps.default.so/libloc_eng blobs from the old

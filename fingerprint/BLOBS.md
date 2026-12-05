@@ -68,6 +68,54 @@ stock : 80 02 40 39 1f 04 00 71 20 0a 00 54
 
 重做方法：直接复制 CM13 stock `libfphal.so`，或把上述 12 字节恢复为 stock 值。
 
+## libfpservice.so（2026-12-05 会话 33：锁屏解锁 SIGSEGV）
+
+最终文件：`libfpservice.so`，sha1 `73880ba2048b3e1d5a48d2c27d5dc0f2542f5c8c`，
+md5 `50beb1207f7151f771f01ca741841a5e`。
+
+输入基线：vendor 树原样 G0215D blob（sha1 `bf1fcf2de0d6863361d4b5a5e840636247ed1a4e`，
+239376 字节）。重做方法：`python3 work/fp_tool/make-libfpservice.py`（在源码根执行）。
+
+唯一改动：`0x152f0`（导出符号 `_Z12is_screen_onv` 的入口）8 字节等长改写
+
+```text
+stock: ff 03 07 d1 6d 05 a7 e8   sub sp,sp,#0x1c0 ; stp d8,d9,[sp,#88] ...
+patch: 20 00 80 52 c0 03 5f d6   mov w0,#1 ; ret
+```
+
+全文件只有这 8 字节不同（`cmp -l` 校验）。函数体剩下的 1004 字节变成死代码，
+没有引用的地方，留着不动。
+
+为什么这么改（诊断链）：
+
+- `gx_Match()`（libfpservice `0x136e4`）在开始比对前先调 `is_screen_on()`
+  （`0x13768: bl 152f0`，**直接 bl，不走 PLT**，所以 `shims/` 那种 DSO 拦截无效，
+  只能改字节）。返回值决定走哪条路：非 0 → `fpalgo_Match_Start()`；0 →
+  `fpalgo_EngTest(5)`。
+- `is_screen_on()` 靠 `defaultServiceManager()->getService("power")` 拿
+  `android.os.IPowerManager` 代理，缓存进文件内静态 `sp<IBinder>`，失败重试 7 次
+  （每次 `usleep(500000)`，即认证期间每 0.5 s 一条 `avc denied { find } name="power"`）。
+- full Treble 后 gx_fpd 的 libbinder 是 VNDK 版，`ProcessState` 走 `/dev/vndbinder`，
+  而 `power` 是 system_server 注册在 `/dev/binder` 上的服务，`power_service` 又是
+  `system_server_service`（`system/sepolicy/public/service.te:148`），vendor 域 find 不到。
+- 重试耗尽后代码**没有 return**，仍然落到 `gPower->transact(...)`：
+  `0x153c8: ldr x5,[x4]`，x4 = NULL → `SIGSEGV / SEGV_MAPERR @0x0`。
+  实机日志（16:43:50）：
+  ```
+  avc: denied { find } ... name=power (×7, 每 0.5s 一条)
+  Fatal signal 11 ... fault addr 0x0 in tid 8549 (gx_fpd)
+   #00 pc 153c8 libfpservice.so (is_screen_on()+216)
+   #01 pc 13768 libfpservice.so (FpService::Client::gx_Match()+132)
+  init: Service 'vendor.gx_fpd' (pid 8549) received signal 11 -> 重启
+  ```
+  比对永远起不来，所以**录入能成功（录入路径不碰 is_screen_on）、解锁永远失败**。
+
+代价：`is_screen_on()` 恒真，即灭屏时若还有认证请求也会走真比对（stock 会走
+`fpalgo_EngTest(5)`）。framework 只在亮屏解锁界面发起认证，功能路径上等价；
+换来的是没有崩溃、没有 avc 刷屏、没有 3.5 s usleep。若以后要恢复真实屏幕状态，
+正确做法是给 vendor 侧补一个 vndbinder 上的 `power` 桩服务（`is_screen_on` 对
+reply 的 Parcel 只读一个 int32），而不是继续改这个 blob。
+
 ## vendor 侧 gx_fpd / libfp_client / libfpservice（2026-11-22 会话32：**不可换 stock**）
 
 结论先写：这三件 + 本目录的 HAL 是一个 **ABI 闭环**，只能同源。

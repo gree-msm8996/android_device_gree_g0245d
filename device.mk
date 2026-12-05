@@ -97,9 +97,14 @@ PRODUCT_COPY_FILES += \
 #   - binder_bridge built from source via fingerprint/Android.bp (no prebuilt .so)
 #     and linked into fingerprint.qcom.so via DT_NEEDED; a service rc LD_PRELOAD
 #     is ineffective once the HAL is launched through init (AT_SECURE=1).
-# The vendor tree is kept stock: its two fingerprint blob declarations are
-# removed in vendor/gree/g0245d/g0245d-vendor.mk, so the patched copies below
-# are the sole source for those destinations.
+#   - libfpservice.so with is_screen_on() -> `mov w0,#1 ; ret` (8 bytes at the
+#     exported entry, rest of the file byte-identical). That stub is what made
+#     the lock screen unlock crash gx_fpd: it looks up "power" on vndbinder,
+#     fails under full Treble, then still calls through the NULL proxy. See
+#     fingerprint/BLOBS.md and work/fp_tool/make-libfpservice.py.
+# The vendor tree is kept stock: the fingerprint blob declarations for the
+# destinations below are removed in vendor/gree/g0245d/g0245d-vendor.mk, so the
+# patched copies here are the sole install source for them.
 
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint@2.0-service \
@@ -107,7 +112,8 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/fingerprint/fingerprint.qcom.so:$(TARGET_COPY_OUT_VENDOR)/lib64/hw/fingerprint.qcom.so \
-    $(LOCAL_PATH)/fingerprint/libfphal.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfphal.so
+    $(LOCAL_PATH)/fingerprint/libfphal.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfphal.so \
+    $(LOCAL_PATH)/fingerprint/libfpservice.so:$(TARGET_COPY_OUT_VENDOR)/lib64/libfpservice.so
 
 # Telephony: the Qualcomm modem stack (QCRIL + QMI + qmuxd/netmgrd/DSI) lives
 # in msm8996-common/radio now; the blobs are installed by the common vendor
