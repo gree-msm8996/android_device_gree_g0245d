@@ -30,6 +30,11 @@ on post-fs-data
     # behind.  mm-qcamera-daemon then starts without binding a fresh socket
     # and CameraService enumerates 0 devices.  Clean the stale nodes before
     # class main starts the daemon.
+    # The stock daemon shipped with this ROM talks over /data/vendor/qcam
+    # (camera_blobs/ patch: its hardcoded socket directory was rewritten), so
+    # both locations have to be scrubbed -- the old /data/misc/camera list
+    # alone no longer matches the daemon and stale vendor sockets survived a
+    # reboot.
     rm /data/misc/camera/cam_socket0
     rm /data/misc/camera/cam_socket1
     rm /data/misc/camera/cam_socket2
@@ -38,6 +43,14 @@ on post-fs-data
     rm /data/misc/camera/cam_socket5
     rm /data/misc/camera/cam_socket6
     rm /data/misc/camera/cam_socket7
+    rm /data/vendor/qcam/cam_socket0
+    rm /data/vendor/qcam/cam_socket1
+    rm /data/vendor/qcam/cam_socket2
+    rm /data/vendor/qcam/cam_socket3
+    rm /data/vendor/qcam/cam_socket4
+    rm /data/vendor/qcam/cam_socket5
+    rm /data/vendor/qcam/cam_socket6
+    rm /data/vendor/qcam/cam_socket7
     chmod 0775 /persist/sensors
     chmod 0664 /persist/sensors/sensors_settings
     chown system root /persist/sensors/sensors_settings
