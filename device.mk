@@ -24,11 +24,9 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/init.g0245d.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.g0245d.rc
 
-# Audio: G0245D platform info and Tasha mixer with TFA9890 speaker routing,
-# values proven working on device (sound card msm8996-tasha-mtp-snd-card).
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/audio/audio_platform_info.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_platform_info.xml \
-    $(LOCAL_PATH)/audio/mixer_paths_tasha.xml:$(TARGET_COPY_OUT_VENDOR)/etc/mixer_paths_tasha.xml
+# Audio: audio_platform_info.xml / mixer_paths_tasha.xml (Tasha + TFA9890 on
+# QUAT_MI2S_RX, values proven on G0245D) are platform-shared and installed by
+# device/gree/msm8996-common/msm8996.mk.
 
 # ACDB calibration blocks, TFA9890 container, fingerprint/vendor firmware
 # and all other device-specific blobs are declared in
@@ -45,7 +43,7 @@ PRODUCT_COPY_FILES += \
 #       —— 源码，见 hardware/qcom/camera，要针对 stock blob 的 ABI 改
 #   daemon + 它 dlopen 的 mm-camera 模块
 #       —— stock G0245D Android 6 blob，放在 vendor/gree 与
-#          device/gree/msm8996-common/camera_blobs
+#          device/gree/g0245d/camera_blobs
 #   板级描述（本文件）
 #       —— 只装 XML，不装库
 #
@@ -85,6 +83,17 @@ CAMERA_XMLS := \
 
 PRODUCT_COPY_FILES += \
     $(foreach f,$(CAMERA_XMLS),$(LOCAL_PATH)/camera/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/camera/$(f))
+
+# Patched camera blobs (model-specific: XML literal is msm8996_camera_G0245D.xml,
+# daemon/stats are the G0245D stock builds). Docs: camera_blobs/BLOBS.md.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/camera_blobs/mm-qcamera-daemon:$(TARGET_COPY_OUT_VENDOR)/bin/mm-qcamera-daemon \
+    $(LOCAL_PATH)/camera_blobs/libmmcamera2_sensor_modules.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera2_sensor_modules.so \
+    $(LOCAL_PATH)/camera_blobs/libmmcamera2_stats_modules.so:$(TARGET_COPY_OUT_VENDOR)/lib/libmmcamera2_stats_modules.so
+
+# Patched gx_fpd (DT_NEEDED += libshim_binder.so). Docs: treble_blobs/BLOBS.md.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/treble_blobs/gx_fpd:$(TARGET_COPY_OUT_VENDOR)/bin/gx_fpd
 
 # Input
 PRODUCT_COPY_FILES += \
