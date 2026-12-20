@@ -1,0 +1,5 @@
+ro.hardware.fingerprint=gfp
+ro.config.tfa98xx=1
+ro.sf.lcd_density=480
+telephony.lteOnCdmaDevice=1
+ro.telephony.default_network=10,10

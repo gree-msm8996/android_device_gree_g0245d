@@ -14,19 +14,13 @@ $(call inherit-product, device/gree/msm8996-common/msm8996.mk)
 DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay
 
-# First-stage fstab: init reads it from the boot ramdisk before /system exists.
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/fstab.ramdisk:$(TARGET_COPY_OUT_RAMDISK)/fstab.qcom
+# Soong namespaces
+PRODUCT_SOONG_NAMESPACES += \
+    $(LOCAL_PATH)
 
-# Device init: userspace glue proven working on G0245D (display handoff, USB
-# gadget, sensors daemon bring-up, fingerprint dev node). vendor/ueventd.rc is
-# installed by msm8996-common's ueventd.qcom.rc module.
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/rootdir/etc/init.g0245d.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.g0245d.rc
-
-# Audio: audio_platform_info.xml / mixer_paths_tasha.xml (Tasha + TFA9890 on
-# QUAT_MI2S_RX, values proven on G0245D) are platform-shared and installed by
-# device/gree/msm8996-common/msm8996.mk.
+# Device init scripts
+PRODUCT_PACKAGES += \
+    init.target.rc
 
 # ACDB calibration blocks, TFA9890 container, fingerprint/vendor firmware
 # and all other device-specific blobs are declared in
@@ -139,4 +133,4 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.consumerir.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.consumerir.xml
 
 # Vendor properties
--include $(LOCAL_PATH)/vendor_prop.mk
+

@@ -10,6 +10,9 @@ $(call inherit-product, device/gree/g0245d/device.mk)
 # Inherit some common Lineage stuff.
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 
+# GREE bring-up: force USB debugging / no adb auth by default.
+PRODUCT_SYSTEM_DEFAULT_PROPERTIES += ro.adb.secure=0
+
 # Device identifier. This must come after all inclusions.
 PRODUCT_NAME := lineage_g0245d
 PRODUCT_DEVICE := g0245d

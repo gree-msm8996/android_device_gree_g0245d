@@ -16,7 +16,6 @@ TARGET_OTA_ASSERT_DEVICE := G0245D,g0245d
 TARGET_BOARD_INFO_FILE := $(DEVICE_PATH)/board-info.txt
 
 # HIDL
-DEVICE_MANIFEST_FILE += $(DEVICE_PATH)/manifest.xml
 
 # Kernel: gree-adapted 4.4 tree, board selected via CONFIG_MACH_GREE_G0245D.# Image.gz-dtb appends exactly one DTB (g0245d-msm8996-v3-pmi8996-mtp).
 # clang r383902 + LLVM_IAS=1 exactly as verified in los-finnal/KERNEL-BUILD-G0245D.md.
@@ -35,7 +34,7 @@ BOARD_KERNEL_CMDLINE := console=ttyHSL0,115200,n8 androidboot.console=ttyHSL0 an
 # G0245D device-specific sepolicy (enforcing-mode allowances observed on the
 # live system; crash_dump and flags_health_check read noise intentionally NOT
 # covered - both are non-fatal under enforcing).
-BOARD_SEPOLICY_DIRS += device/gree/g0245d/sepolicy
+BOARD_VENDOR_SEPOLICY_DIRS += device/gree/g0245d/sepolicy
 TARGET_KERNEL_CONFIG := vendor/gree/g0245d_defconfig
 TARGET_KERNEL_CLANG_VERSION := r383902
 GREE_KERNEL_INCS := drivers/bluetooth sound/soc/msm drivers/gpu/msm \
@@ -66,6 +65,8 @@ BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
 # Required by board_config.mk when a vendor image is defined (this tree's
 # build checks the variable instead of auto-switching it).
 TARGET_COPY_OUT_VENDOR := vendor
+
+TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
 
 # Inherit from the proprietary version
 -include vendor/gree/g0245d/BoardConfigVendor.mk
