@@ -23,8 +23,7 @@ PRODUCT_MANUFACTURER := Gree
 # Stock identity: G0245D_HALO_1.2.4_K2_Stable (Android 6.0.1, 2019-01-13),
 # verified against stock /system/build.prop (ro.build.fingerprint).
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRODUCT_NAME="G0245D" \
-    PRIVATE_BUILD_DESC="G0245D-user 6.0.1 MMB29M 5b20332 dev-keys"
+    BuildDesc="G0245D-user 6.0.1 MMB29M 5b20332 dev-keys"
 
 BUILD_FINGERPRINT := "GREE/G0245D/G0245D:6.0.1/MMB29M/5b20332:user/dev-keys"
 
