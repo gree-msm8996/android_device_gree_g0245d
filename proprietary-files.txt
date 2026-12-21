@@ -48,8 +48,8 @@
 # libc.so in the G0215D image itself (this platform has no libunwind.so in
 # /system/lib64); that patch is pre-existing, not ours. See fingerprint/BLOBS.md.
 vendor/bin/gx_fpd|fc99a7caf09464a0a4a59fc2f0e66b2cebc4bfd8
-vendor/lib64/libfpalgorithm.so|6aaa002bd1046fa3424bb99b3c8bd506ad99e3cb
-vendor/lib64/libfp_client.so|ffd0ec58530fc2d8268233fa99aeccfc3bd9c138
+vendor/lib64/libfpalgorithm.so|6aaa002bd1046fa3424bb99b3c8bd506ad99e3cb|ac5f88ef75f6b6e39ada5f853fd81b7b617d2223
+vendor/lib64/libfp_client.so|ffd0ec58530fc2d8268233fa99aeccfc3bd9c138|2bc72387325953c91e15ec41ec8fecd662e50123
 vendor/lib64/libfpservice.so|bf1fcf2de0d6863361d4b5a5e840636247ed1a4e
 # NOTE: libfpservice.so above is the pristine G0215D blob, kept as the patch
 # input only. What gets installed is fingerprint/libfpservice.so (same file with

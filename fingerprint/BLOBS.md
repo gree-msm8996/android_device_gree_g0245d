@@ -154,3 +154,13 @@ stock 6.0.1 的 `libfp_client` 不认识 → 越界写，canary 炸。stock 6.0.
 要彻底去掉 G0215D 依赖，只能以 stock `fingerprint.default.so` 为新基线，把本文上半部分
 （cancel / RET / enumerate / auth_id / v4 空枚举 / binder_bridge DT_NEEDED）整套重新
 逆向一遍 —— 属于独立任务，涉及真机按压验证，不能顺手做。
+
+## 2026-12-21 Lineage 22.2 兼容补丁更新
+
+为适配 Lineage 22.2 的 `libstdc++.so` 移除，以下 blob 已通过 `patchelf --replace-needed libstdc++.so libstdc++_vendor.so` 处理，旧哈希记录保留作逆向基线，当前哈希如下：
+
+- `fingerprint.qcom.so`：md5 `db1528cb0081e6107d726d0383e1ddd0`，sha1 `9f1719ad9dbd5e5b5a062d417c0ed84e1b4d8eea`
+- `libfphal.so`：md5 `f0d1654be120b13558d3818d558e4a49`，sha1 `e99513a853b400d41d42fd6a4b9bd535d7db4580`
+- `libfpservice.so`：md5 `ab0d948f509c6279c4e2639670ed1017`，sha1 `9de865beac450decd61a094d06a833fbed46aa9c`
+
+更多审计结论见 `device/gree/msm8996-common/BLOBS_COMPAT.md`。

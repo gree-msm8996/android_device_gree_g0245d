@@ -44,3 +44,7 @@ adb shell getprop init.svc.vendor.gx_fpd      # 应为 running
 ```
 
 
+
+## 2026-12-21 Lineage 22.2 兼容补丁更新
+
+`gx_fpd` 为适配 `libstdc++.so` 移除，已通过 `patchelf --replace-needed libstdc++.so libstdc++_vendor.so` 处理。当前文件 md5 `82865b886aa6ffc42389c61db18dc4f5`，sha1 `2f8198204934100bb297d91642e8f64f38967a29`；旧记录保留作逆向基线。更多审计结论见 `device/gree/msm8996-common/BLOBS_COMPAT.md`。
